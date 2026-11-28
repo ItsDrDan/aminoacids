@@ -943,7 +943,8 @@ function similar(k,n,pool){pool=(pool||AAK).filter(x=>x!==k);const same=shuf(poo
 const sideHint='Look only at the side chain (R group) hanging below the α-carbon. Does it contain O, N or S, a charge, or a ring?';
 
 /* ===== Mode 1: Amino Acids & R Groups ===== */
-const aaBag=bag(['name','class','struct','code','form','charge','name','class','code','ess','struct','charge','dl']);
+let ddKind='';function ddKB(l){const f=bag(l);return()=>(ddKind=f())}
+const aaBag=ddKB(['name','class','struct','code','form','charge','name','class','code','ess','struct','charge','dl']);
 const NEUTRAL_R=['Gly','Ala','Val','Leu','Ile','Ser','Phe','Met','Asn','Gln','Thr','Pro'];
 const ONEMNEM={F:'F = "Fenylalanine"',W:'W = "tWo rings" (tryptophan)',Y:'Y = "tYrosine"',K:'K comes right before L (lysine is "K")',R:'R = "aRginine"',D:'D = "asparDic" acid',E:'E = "glutEmic" acid',N:'N = "asparagiNe"',Q:'Q = "Q-tamine" (glutamine)'};
 function genAA(){const t=aaBag();
@@ -1000,7 +1001,7 @@ function status(area,html,kind){const s=area.querySelector('.istatus');if(s){s.c
 function waterNote(){return '<p class="footer-note inote">Drawn uncharged (–NH₂ and –COOH) so you can follow every atom of the water.</p>'}
 
 /* ===== Mode 2: Condense & Hydrolyze ===== */
-const bdBag=bag(['build','build','cut','rxn','build','cut','count','build','rxn']);
+const bdBag=ddKB(['build','build','cut','rxn','build','cut','count','build','rxn']);
 function genBuild(){const t=bdBag();if(t==='build')return buildQ();if(t==='cut')return cutQ();if(t==='count')return countQ();return rxnQ()}
 function buildQ(){const n=Math.random()<.55?2:3,target=sample(AAK,n),style=pickOne(['3','3','1','full']);
  const tLabel=style==='1'?target.map(k=>AA[k].one).join('–'):style==='full'?fullPep(target):seq3(target);
@@ -1104,7 +1105,7 @@ function codonChart(){const B='UCAG';let h='<div class="table-scroll"><table cla
  for(const a of B){h+=`<tr><th class="b1">${a}</th>`;for(const b of B){h+='<td>'+B.split('').map(d=>{const aa=CODE[a+b+d];return `<div class="cc${aa==='Stop'?' stop':aa==='Met'?' start':''}"><span>${a+b+d}</span> ${aa}</div>`}).join('')+'</td>'}h+=`<td class="b3">${B.split('').map(d=>`<div>${d}</div>`).join('')}</td></tr>`}
  return h+'</tbody></table></div>'}
 function chartBox(){return `<details class="chartbox" data-keep="chart"><summary>🧬 Codon chart (mRNA codons)</summary>${codonChart()}</details>`}
-const cdBag=bag(['match','seq','single','reverse','match','seq','dna','mut','stop','anti','seq','single']);
+const cdBag=ddKB(['match','seq','single','reverse','match','seq','dna','mut','stop','anti','seq','single']);
 const SENSE=CODONS.filter(c=>CODE[c]!=='Stop');
 const neigh=c=>{const o=[];for(let i=0;i<3;i++)for(const b of 'UCAG')if(b!==c[i])o.push(c.slice(0,i)+b+c.slice(i+1));return o};
 const comp={A:'U',U:'A',G:'C',C:'G'},dcomp={A:'T',T:'A',G:'C',C:'G'},d2r={A:'U',T:'A',G:'C',C:'G'};
@@ -1157,7 +1158,7 @@ const PEPS=[{n:'Met-enkephalin, a natural painkiller made in the brain',s:['Tyr'
  {n:'angiotensin II, a hormone that raises blood pressure',s:['Asp','Arg','Val','Tyr','Ile','His','Pro','Phe']},{n:'oxytocin, the hormone of labor and milk release',s:['Cys','Tyr','Ile','Gln','Asn','Cys','Pro','Leu','Gly']},
  {n:'vasopressin (antidiuretic hormone)',s:['Cys','Tyr','Phe','Gln','Asn','Cys','Pro','Arg','Gly']},{n:'bradykinin, which widens blood vessels',s:['Arg','Pro','Pro','Gly','Phe','Ser','Pro','Phe','Arg']}];
 const TEMPT={Ala:['Asp','Arg','Asn'],Gly:['Glu','Gln'],Thr:['Trp','Tyr'],Leu:['Lys'],Pro:['Phe'],Ser:['Cys'],Ile:['Asn'],Asn:['Asp'],Gln:['Glu']};
-const nmBag=bag(['struct','text3','termini','fullName','oneLetter','threeFromOne','count','structFromName','struct','text3','termini']);
+const nmBag=ddKB(['struct','text3','termini','fullName','oneLetter','threeFromOne','count','structFromName','struct','text3','termini']);
 const normP=s=>String(s).toLowerCase().replace(/[\s\-–—·.,_]/g,'');
 function textQ(o){let inp;return Object.assign({kind:'text',mount(a,ctx){a.innerHTML=o.html+`<div class="tin"><input type="text" class="tinput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(o.ph||'Type your answer')}" aria-label="Your answer"></div>`+(o.note?`<p class="footer-note inote">${o.note}</p>`:'')+'<div class="istatus"></div>';
   inp=a.querySelector('.tinput');inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ctx.check()}});setTimeout(()=>{if(!matchMedia('(max-width:700px)').matches)inp.focus()},50)},
@@ -1248,7 +1249,7 @@ const EXAMPLES=[['The sequence Gly–Pro–Ala–Lys… written from the N-termi
  ['In sickle-cell hemoglobin, Glu at position 6 of the β chain is replaced by Val','primary'],['Nonpolar side chains of one chain cluster inside, away from water','tertiary'],
  ['The C=O of amino acid 1 hydrogen bonds to the N–H of amino acid 5 in a coil','secondary'],['An antibody (IgG) has two heavy chains and two light chains held together','quaternary']];
 const LV4={primary:'Primary',secondary:'Secondary',tertiary:'Tertiary',quaternary:'Quaternary'};
-const lvBag=bag(['identify','identify','holds','example','damage','identify','example','holds','damage']);
+const lvBag=ddKB(['identify','identify','holds','example','damage','identify','example','holds','damage']);
 function genLevels(){const t=lvBag();
  if(t==='identify'){const k=pickOne(Object.keys(LV)),others=shuf(Object.keys(LV).filter(x=>x!==k)).slice(0,3);
   return mc({html:P('Which level of protein structure does this diagram show?')+box(levelSVG(k)),options:[k,...others].map(x=>O(x,LV[x])),answer:k,
@@ -1296,7 +1297,7 @@ function interSVG(type,a,b){const fs=16,gap=type==='ss'?30:type==='hp'?18:34;let
 const DEN=[['Heating (as in cooking an egg) or UV light','hbhp','hydrogen bonds and hydrophobic interactions'],['Rubbing alcohol (70% isopropyl alcohol) or ethanol','hb','hydrogen bonds between side chains'],
  ['Strong acids or bases (a big change in pH)','hbsalt','hydrogen bonds and salt bridges'],['Heavy-metal ions such as Hg²⁺, Pb²⁺ or Ag⁺','sssalt','disulfide bonds and salt bridges'],['A reducing agent, as in a hair perm','ss','disulfide bonds only'],['Whipping or shaking (agitation), as in beating egg whites','hbhp','hydrogen bonds and hydrophobic interactions']];
 const DENO={hbhp:'Hydrogen bonds and hydrophobic interactions',hb:'Hydrogen bonds only',hbsalt:'Hydrogen bonds and salt bridges',sssalt:'Disulfide bonds and salt bridges',ss:'Disulfide bonds only'};
-const inBag=bag(['diagram','diagram','pair','match','denature','place','diagram','hbond','charge','match']);
+const inBag=ddKB(['diagram','diagram','pair','match','denature','place','diagram','hbond','charge','match']);
 function genInteract(){const t=inBag();
  if(t==='diagram'){const ty=pickOne(Object.keys(ITYPE)),[a,b]=interPair(ty);
   return mc({html:P('Which interaction holds these two side chains together in the folded protein?')+box(interSVG(ty,a,b)),options:Object.keys(ITYPE).map(x=>O(x,ITYPE[x])),answer:ty,
@@ -1380,7 +1381,7 @@ function buildModes(){$('modeGrid').innerHTML=MODES.map(m=>`<button class="mode-
 function fb(kind,html){const f=$('feedback');f.className='feedback '+kind;f.innerHTML=html}
 /* remember open/closed state of the codon chart */
 let chartOpen=(()=>{try{const v=localStorage.getItem('itsdrdan-amino-chart');return v==null?!matchMedia('(max-width:700px)').matches:v==='1'}catch{return true}})();
-function nextQ(){if(state.mode==='exam'){examEnter();return}let q;try{q=GEN[state.mode]()}catch(e){console.error(e);q=GEN[state.mode]()}mascot('normal');state.q=q;state.wrongPicks=[];state.selected=null;state.done=false;state.revealed=false;$('hintBox').className='hintbox';$('hintBox').textContent='';fb('','');
+function nextQ(){if(state.mode==='exam'){examEnter();return}let q;ddKind='';try{q=GEN[state.mode]()}catch(e){console.error(e);ddKind='';q=GEN[state.mode]()}try{q.ddItem=state.mode+'.'+(ddKind||'q')}catch(e){}mascot('normal');state.q=q;state.wrongPicks=[];state.selected=null;state.done=false;state.revealed=false;$('hintBox').className='hintbox';$('hintBox').textContent='';fb('','');
  $('modeTitle').innerHTML='<span class="mode-tag">Mode</span>'+esc(MODES.find(m=>m.id===state.mode).title);$('practice').dataset.mode=state.mode;
  const area=$('questionArea');
  if(q.kind==='mc'){const grid=`<div class="options cols${q.cols||2}${q.struct?' struct-opts':''}" role="group" aria-label="Answer choices">${q.options.map((o,i)=>`<button type="button" class="option" data-key="${esc(o.key)}" aria-pressed="false"><span class="opt-letter">${'ABCD'[i]}</span><span class="opt-body">${o.html}</span></button>`).join('')}</div>`;
@@ -1406,7 +1407,7 @@ function finish(){ddLog(!state.revealed);state.done=true;['checkBtn','hintBtn','
  if(state.revealed){state.assisted++;state.streak=0;mascot('thinking');fb('good','👀 <b>Why it’s right:</b> '+q.why+'<br><small>Assisted: this question earns no point. Try the next one on your own.</small>'+whyAllP(q));awardXP(true)}
  else{state.correct++;state.streak++;confetti();fb('good','✅ <b>Correct!</b> <b>Why it’s right:</b> '+q.why+whyAllP(q));awardXP(false);mascot(state.streak>=3?'wow':'happy')}updateStats();
  const f=$('feedback'),r=f.getBoundingClientRect();if(r.bottom>innerHeight&&f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'nearest'})}
-function ddLog(ok){try{const q=state.q;if(!q||q.ddLogged||!window.ddTrack)return;q.ddLogged=1;const m=MODES.find(x=>x.id===state.mode);ddTrack({game:'aminoacids',course:'3B',mode:'Practice',topic:m?m.title:state.mode,correct:!!ok});}catch(e){}}
+function ddLog(ok){try{const q=state.q;if(!q||q.ddLogged||!window.ddTrack)return;q.ddLogged=1;const m=MODES.find(x=>x.id===state.mode);ddTrack({game:'aminoacids',course:'3B',mode:'Practice',topic:m?m.title:state.mode,correct:!!ok,item:q.ddItem||state.mode,pick:ok?0:(state.revealed?3:1),key:0,ver:'out1'});}catch(e){}}
 /* wrong-choice reason for the current question, from the shared question bank */
 function qbWhyQ(q,k){try{const sk={aa:'amino-acids',build:'condense-hydrolyze',codon:'codons',name:'name-peptides',levels:'protein-structure',interact:'r-group-interactions'}[q.mode||state.mode];if(!sk||!q.options)return '';const t=o=>o.html,o=q.options,a=o.find(x=>x.key===q.answer),p=o.find(x=>x.key===k);if(!a||!p)return '';return qbWhy({skill:'aminoacids.'+sk,prompt:q.html,choices:o.map(t),answer:t(a),explain:q.why||''},t(p),{AA:typeof AA!=='undefined'?AA:undefined})}catch(e){return ''}}
 function wrong(msg){ddLog(false);state.streak=0;updateStats();mascot('hmm');fb('bad','🔎 Not quite. '+msg)}
