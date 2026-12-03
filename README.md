@@ -8,6 +8,7 @@ Interactive study game by Dr. Dan (ItsDrDan) for the CHEM 3B amino acids and pro
 - **Name That Peptide**: N- to C-terminus naming, -yl names, one-letter sequences
 - **Protein Structure**: primary, secondary (α-helix, β-sheet), tertiary, quaternary
 - **R-Group Interactions**: salt bridges, hydrogen bonds, disulfide bonds, hydrophobic interactions, denaturation
+- **Zwitterion & pH**: in a 3-D model kit (black C, white H, red O, blue N), move H⁺ from –COOH to –NH₂, or add or remove H⁺ for low and high pH; set the formal charges and give the net charge (CHEM 3B Exp 11 Part A). Lab embed: `?embed=1&mode=zw&aa=gly&form=zw|base|acid` (kit engine in `assets/kit3d.js`; checks in `tools/check-zwitterion.js`)
 - **Exam Practice**: final-exam style questions from Final Boss
 
 Side chains follow the CHEM 3B Exam #3 Reference Sheet. Single self-contained `index.html`; works on GitHub Pages and embedded in Canvas.
