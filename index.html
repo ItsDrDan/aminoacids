@@ -195,6 +195,20 @@ svg.diag{max-width:100%;height:auto}
 @media(max-width:1000px){.main{grid-template-areas:"card" "side" "ref" "vid";grid-template-rows:auto}}
 .grp.hit .hitzone{stroke:#ffd36b55}.grp.hit:hover .hitzone{stroke:#ffd36baa}
 @media(max-width:700px){.tray{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chip{flex:none}.chip svg{max-width:84px}}
+/* Nucleic Acid Bench (2026-12-03) */
+.nabench{justify-content:center}.nabench>svg{width:100%;height:auto;max-width:352px;flex:1 1 auto}
+.grp.hit:focus{outline:none}.grp.hit:focus-visible .hitbox{stroke:#1e3a8a;stroke-width:3;stroke-dasharray:none}
+.nonebtn[aria-pressed="true"]{background:#e3eef8;border-color:#1e3a8a}
+.strands{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#fbfdff;border:2px dashed #c9dbea;border-radius:16px;padding:8px}
+.scol{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0}.sname{font-weight:900;font-size:14px;color:#3a4a55}
+.nt{display:flex;align-items:center;gap:4px}.nt.rev{flex-direction:row-reverse}
+.nbox{display:inline-grid;place-items:center;min-height:36px;border:2px solid #8a99a6;border-radius:8px;font-weight:900;font-size:14px;padding:0 4px}
+.np{background:#fde68a;min-width:30px}.nph{min-width:30px;border-color:transparent}.ns{background:#dbeafe;flex:1 1 auto;min-width:0}.nb{background:#fee2e2;min-width:30px;font-size:16px}
+.pnt{display:flex;flex-direction:column;gap:6px}.nlink{align-self:center;font-weight:800;font-size:12.5px;color:#5b4a00;background:#fef3c7;border:2px solid #e8c34a;border-radius:8px;padding:2px 6px}
+.njoin{display:flex;flex-direction:column;gap:6px;border:2px dashed #e8c34a;border-radius:10px;padding:6px}.nrow small{display:block;font-size:12px;color:#5b6b78;line-height:1.25}
+.nhits{display:flex;gap:6px;margin-top:3px}.nhit{flex:1 1 0;min-height:44px;min-width:44px;border:2px dashed #efc94c;background:#fff7d6;border-radius:10px;font-weight:900;font-size:16px;cursor:pointer;color:#2d3f4b}
+.nhit.picked{background:#ffd36b;border:2px solid #c08a2e}.nhit:disabled{opacity:.5;cursor:default}
+.endtag{min-height:44px;padding:6px 10px;font-size:15px}.turnbtn{min-height:44px;font-size:15px;padding:6px 10px}
 .formtog{display:flex;flex-wrap:wrap;gap:6px;margin:0 10px 8px}.formtog button{border:2px solid #d5dce2;border-radius:999px;background:#fff;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer}.formtog button.on{background:#fff0dc;border-color:#e2b878}
 
 /* logo with the moving bubble guy */
@@ -1665,8 +1679,125 @@ function pepLabQ(){const u=pepUrl,seq=u.seq,me=seq[seq.length-1],SK='amino-pep-e
  return Object.assign(q,{showAfter:3,get tries(){return W.tries},restoredDone:W.done,get assisted(){return W.assisted}})}
 /* lab embed messages to the parent page */
 function zwPost(m){try{if(parent!==window&&zwUrl)parent.postMessage(Object.assign({source:'drdan-game',game:'aminoacids',id:zwUrl.k.toLowerCase()+'-'+zwUrl.f},m),'*')}catch(e){}}
+/* ===== Nucleic Acid Bench (2026-12-03, CHEM3B-LABS-AUDIT-2026-11-29/NUCLEIC-2026-12-03.md) =====
+   CHEM 3B Exp 15 A.3 and A.4 as builds, checked against a key (Dr. Dan: "make them real builds").
+   pair:   line up two bases (🤝 Push together), then draw each hydrogen bond: tap a group on one base, then the group across from it on the
+           other. Key: the Watson–Crick faces (top, middle, bottom): A N–H, N, C–H; T/U O, N–H, O; G O, N–H, N–H; C N–H, N, O. A bond is right
+           only straight across, between an N–H and a lone-pair O or N. A–T/A–U 2, G–C 3; A–C, G–T, G–U clash: ✋ "no hydrogen bonds" is the
+           answer. Lines stay gray until Check (no green before checking).
+   strand: two nucleotides as boxes (phosphate, sugar, base), as the manual draws them. Join them: take the –OH from the phosphate on C5′ of the
+           lower nucleotide and the H from the –OH on C3′ of the upper one (water out, phosphodiester bond); label the 5′ and 3′ ends; line the
+           other group's strand up beside it (⟲ turns it) so the bases pair and the strands run in opposite directions; label its ends.
+   Show Answer after 3 tries (wrong checks only; an unfinished check is a prompt). Normal play draws random pairs and strands. */
+const NA_FACE={A:[['D','N–H'],['A','N'],['C','C–H']],T:[['A','O'],['D','N–H'],['A','O']],U:[['A','O'],['D','N–H'],['A','O']],G:[['A','O'],['D','N–H'],['D','N–H']],C:[['D','N–H'],['A','N'],['A','O']]};
+const NA_NAME={A:'Adenine',T:'Thymine',U:'Uracil',G:'Guanine',C:'Cytosine'},NA_PUR={A:1,G:1};
+const naComp=(b,rna)=>({A:rna?'U':'T',T:'A',U:'A',G:'C',C:'G'})[b];
+/* the key: rows that hydrogen bond, and whether the faces fit (no N–H facing N–H and no lone pair facing a lone pair) */
+function naKey(x,y){const L=NA_FACE[x],R=NA_FACE[y];let fit=true;const rows=[];L.forEach((f,i)=>{const g=R[i][0];if((f[0]==='D'&&g==='A')||(f[0]==='A'&&g==='D'))rows.push(i);else if(f[0]!=='C'&&g!=='C')fit=false});return {fit,rows:fit?rows:[]}}
+const NA_ROWY=[74,132,190];
+function naRing(cx,cy,pur,flip){const hex=polyRing(cx,cy,27,6,30).map(p=>p.map(v=>+v.toFixed(1)));let o=`<polygon points="${hex.map(p=>p.join(',')).join(' ')}" fill="#f3f6f9" stroke="#6b7b88" stroke-width="2"/>`;
+ if(pur){const s=flip?1:-1,a=hex[flip?0:3],b=hex[flip?5:2],m=[(a[0]+b[0])/2+s*38,(a[1]+b[1])/2],p1=[a[0]+s*24,a[1]-10],p2=[b[0]+s*24,b[1]+10];o+=`<polyline points="${[a,p1,m,p2,b].map(p=>p.map(v=>+v.toFixed(1)).join(',')).join(' ')}" fill="#f3f6f9" stroke="#6b7b88" stroke-width="2"/>`}return o}
+function naPairSVG(x,y,st,done){const k=naKey(x,y),off=st.push?0:30,LX=[100,158],RX=[194+off,252+off];let o='';
+ const ringL=[56,132],ringR=[292+off,132];o+=naRing(ringL[0],ringL[1],NA_PUR[x],false)+naRing(ringR[0],ringR[1],NA_PUR[y],true);
+ o+=`<text x="${ringL[0]}" y="238" text-anchor="middle" font-size="14" font-weight="800" fill="#2d3f4b">${NA_NAME[x]} (${x})</text><text x="${Math.min(300,ringR[0])}" y="238" text-anchor="middle" font-size="14" font-weight="800" fill="#2d3f4b">${NA_NAME[y]} (${y})</text>`;
+ const tgt=(side,i)=>{const f=(side==='L'?NA_FACE[x]:NA_FACE[y])[i],X=side==='L'?LX:RX,id=side+i,t=f[0]==='A'?(side==='L'?f[1]+':':':'+f[1]):side==='L'?f[1]:f[1].split('–').reverse().join('–'),pk=st.sel===id,cy=NA_ROWY[i];
+  const ringX=side==='L'?ringL[0]+27:ringR[0]-27;
+  return `<line x1="${ringX}" y1="${(cy+132)/2}" x2="${side==='L'?X[0]:X[1]}" y2="${cy}" stroke="#9aa8b3" stroke-width="2"/><g class="grp hit${pk?' picked':''}" data-g="${id}" role="button" tabindex="0" aria-pressed="${pk}" aria-label="${t}: ${side==='L'?NA_NAME[x]:NA_NAME[y]}, ${['top','middle','bottom'][i]} group${f[0]==='A'?' with a lone pair':''}"><rect class="hitbox" x="${X[0]}" y="${cy-26}" width="${X[1]-X[0]}" height="52" rx="10"/><text x="${(X[0]+X[1])/2}" y="${cy+6}" text-anchor="middle" font-size="17" font-weight="800">${lblSpans(t)}</text></g>`};
+ for(let i=0;i<3;i++)o+=tgt('L',i)+tgt('R',i);
+ st.lines.forEach(([a,b])=>{const good=done&&k.rows.includes(a)&&a===b;o+=`<line x1="${LX[1]}" y1="${NA_ROWY[a]}" x2="${RX[0]}" y2="${NA_ROWY[b]}" stroke="${good?'#2f9a52':'#5b6b78'}" stroke-width="3" stroke-dasharray="5 4"/>`});
+ if(st.none)o+=`<text x="176" y="20" text-anchor="middle" font-size="13" font-weight="800" fill="#5b6b78">✋ no hydrogen bonds</text>`;
+ return `<svg class="mol" viewBox="0 0 352 252" width="352" height="252" xmlns="http://www.w3.org/2000/svg" font-family="Inter,Helvetica,Arial,sans-serif" role="group" aria-label="${NA_NAME[x]} on the left and ${NA_NAME[y]} on the right, ${st.push?'pushed together':'apart'}; ${st.lines.length} hydrogen-bond line${st.lines.length===1?'':'s'} drawn">${o}</svg>`}
+function naPairQ(o={}){const x=o.x||pickOne(['A','G']),y=o.y||pickOne(['T','C','U']),k=naKey(x,y),st=Object.assign({push:false,sel:null,lines:[],none:false,done:false},o.init||{});let area;
+ const save=()=>{if(o.onState)o.onState({push:st.push,lines:st.lines,none:st.none,done:st.done})};
+ function render(){area.querySelector('.bench').innerHTML=naPairSVG(x,y,st,st.done);area.querySelector('.pushbtn').disabled=st.done||st.push;area.querySelector('.nonebtn').disabled=st.done||!st.push;area.querySelector('.nonebtn').setAttribute('aria-pressed',String(!!st.none));area.querySelector('.clearbtn').disabled=st.done||(!st.lines.length&&!st.none);save()}
+ function tap(id){if(st.done)return;if(!st.push){status(area,'Push the two bases together first (🤝).','warn');return}if(st.none){status(area,'You marked “no hydrogen bonds”. Tap ✋ again to draw lines.','warn');return}
+  if(!st.sel||st.sel[0]===id[0]){st.sel=st.sel===id?null:id;render();status(area,st.sel?'Now tap the group on the other base that it bonds to.':'');return}
+  const L=+(st.sel[0]==='L'?st.sel:id).slice(1),R=+(st.sel[0]==='R'?st.sel:id).slice(1);st.sel=null;const i=st.lines.findIndex(l=>l[0]===L&&l[1]===R);
+  if(i>=0){st.lines.splice(i,1);status(area,'Line taken off.')}else if(st.lines.some(l=>l[0]===L||l[1]===R)){status(area,'Each group makes one hydrogen bond here. Tap the same two groups to take a line off.','warn')}else{st.lines.push([L,R]);status(area,`Line drawn (${st.lines.length}). Draw every hydrogen bond, then press Check Answer.`)}render()}
+ function mount(a){area=a;a.innerHTML=(o.html||P(`Line up <b>${NA_NAME[x]} (${x})</b> with <b>${NA_NAME[y]} (${y})</b> so that each N–H on one base points at an O or N on the other, and draw each hydrogen bond. If no hydrogen bond can form, tap ✋.`))+
+   (o.steps||`<ol class="isteps"><li>Press <b>🤝 Push together</b>.</li><li>Tap a group on one base, then the group across from it on the other: a dashed line is one hydrogen bond.</li><li>No hydrogen bond can form? Tap <b>✋ No H bonds</b>. Then press Check Answer.</li></ol>`)+
+   `<div class="bench scrollx nabench" tabindex="0" role="group" aria-label="Base-pair model (scrolls sideways)"></div><div class="ibar"><button type="button" class="ibtn pushbtn">🤝 Push together</button><button type="button" class="ibtn ghost nonebtn" aria-pressed="false">✋ No H bonds</button><button type="button" class="ibtn ghost clearbtn">↺ Clear lines</button></div><div class="istatus" role="status" aria-live="polite"></div>`;
+  const bench=a.querySelector('.bench');bench.addEventListener('click',e=>{const g=e.target.closest('.grp.hit');if(g)tap(g.dataset.g)});
+  bench.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('.grp.hit');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const id=g.dataset.g;tap(id);const n=area.querySelector(`.grp[data-g="${id}"]`);if(n)n.focus()}});
+  a.querySelector('.pushbtn').onclick=()=>{if(st.done)return;st.push=true;render();status(a,'The two bases are side by side. Now draw each hydrogen bond.')};
+  a.querySelector('.nonebtn').onclick=()=>{if(st.done||!st.push)return;st.none=!st.none;if(st.none){st.lines=[];st.sel=null}render();status(a,st.none?'Marked: no hydrogen bonds. Press Check Answer.':'')};
+  a.querySelector('.clearbtn').onclick=()=>{if(st.done)return;st.lines=[];st.none=false;st.sel=null;render();status(a,'')};render()}
+ return {kind:'napair',mount,
+  checkI(){if(!st.push)return{ok:null,msg:'Push the two bases together first (🤝 Push together).'};if(!st.lines.length&&!st.none)return{ok:null,msg:'Draw each hydrogen bond (tap a group on one base, then the group across from it), or tap ✋ No H bonds.'};
+   if(st.none)return k.fit?{ok:false,msg:'Look again at each pair of groups that face each other across the gap.'}:{ok:true};
+   const f=i=>NA_FACE[x][i][0],g=i=>NA_FACE[y][i][0];
+   for(const [l,r] of st.lines){if(l!==r)return{ok:false,msg:'Draw each hydrogen bond straight across, between two groups that face each other.'};
+    if(f(l)==='C'||g(r)==='C')return{ok:false,msg:'A C–H does not form a hydrogen bond: the H must be on N or O.'};
+    if(f(l)==='D'&&g(r)==='D')return{ok:false,msg:'One of your lines joins an N–H to an N–H. A hydrogen bond needs an H at one end and a lone pair (on O or N) at the other.'};
+    if(f(l)==='A'&&g(r)==='A')return{ok:false,msg:'One of your lines joins two lone-pair atoms. A hydrogen bond needs an H on N at one end.'}}
+   if(st.lines.length<k.rows.length)return{ok:false,msg:'Look for another N–H that points at an O or N across the gap.'};return{ok:true}},
+  revealI(){st.push=true;st.sel=null;st.none=!k.fit;st.lines=k.rows.map(i=>[i,i]);render()},
+  lock(){st.done=true;st.sel=null;render()},
+  hint:'A hydrogen bond forms between an H on N (N–H) and a lone pair on an O or N that it points straight at. A C–H does not hydrogen bond.',
+  get why(){return k.fit?`${NA_NAME[x]} and ${NA_NAME[y]} line up: each N–H points at an O or N, so they pair through <b>${k.rows.length} hydrogen bonds</b>.`:`${NA_NAME[x]} and ${NA_NAME[y]} do not line up: across the gap an N–H meets an N–H, or a lone pair meets a lone pair, so <b>no hydrogen bonds</b> form and they do not pair.`}}}
+/* strand: your two nucleotides (top x, bottom y) and the other group's strand (5′-comp(y) comp(x)-3′) */
+function naNt(p,b,cls,extra){return `<div class="nt ${cls||''}">${p?`<span class="nbox np">P</span>`:'<span class="nbox nph"></span>'}<span class="nbox ns">sugar</span><span class="nbox nb">${b}</span>${extra||''}</div>`}
+function naStrandQ(o={}){const seq=o.seq||(()=>{const a=pickOne(['A','C','G','T']);return a+pickOne(['A','C','G','T'].filter(c=>c!==a&&c!==naComp(a)))})(),x=seq[0],y=seq[1],px=naComp(x),py=naComp(y);
+ const st=Object.assign({picks:[],join:null,ends:{t:'',b:''},turn:false,pends:{f:'',t:''},done:false},o.init||{});let area;
+ const save=()=>{if(o.onState)o.onState({join:st.join,ends:st.ends,turn:st.turn,pends:st.pends,done:st.done})};
+ const cyc=v=>v===''?'5′':v==='5′'?'3′':'';
+ function render(){const b=area.querySelector('.strands'),j=st.join,pk=id=>st.picks.includes(id);
+  const tag=(id,v,lab)=>`<button type="button" class="ibtn ghost endtag" data-end="${id}" aria-label="${v||'Label end'}: ${lab}${v?'':' (not labeled)'}. Tap to change." ${st.done?'disabled':''}>${v||'Label end'}</button>`;
+  const grp=(id,t,lab)=>`<button type="button" class="nhit${pk(id)?' picked':''}" data-p="${id}" aria-pressed="${pk(id)}" aria-label="${lab}" ${st.done||j?'disabled':''}>${t}</button>`;
+  const mine=`<div class="scol"><div class="sname">Your strand</div>${j?tag('t',st.ends.t,'Top end of your strand'):''}${naNt(true,x,'')}
+   ${j?`<div class="nlink" aria-label="Phosphodiester bond: C3′–O–P">C3′–O–P</div>`:`<div class="njoin"><div class="nrow"><small>C3′ of the top sugar: –O–H</small><div class="nhits">${grp('oh3','–OH','The –OH on C3′ of the top nucleotide')}${grp('h3','H','The H of the –OH on C3′ of the top nucleotide')}</div></div>
+    <div class="nrow"><small>Phosphate on C5′ of the bottom sugar: P–O–H</small><div class="nhits">${grp('ohp','–OH','An –OH on the phosphate of the bottom nucleotide')}${grp('hp','H','The H of an –OH on the phosphate of the bottom nucleotide')}</div></div></div>`}
+   ${naNt(!j,y,j?'linked':'')}${j?tag('b',st.ends.b,'Bottom end of your strand'):''}</div>`;
+  const pr=st.turn?[px,py]:[py,px],pt=st.turn?'t':'f',pb=st.turn?'f':'t';/* f = the partner's free-phosphate end */
+  const partner=`<div class="scol partner"><div class="sname">Other group’s strand</div>${tag('p'+pt,st.pends[pt],'Top end of the other group’s strand')}
+   <div class="pnt">${naNt(st.turn?false:true,pr[0],'rev')}<div class="nlink">${st.turn?'P–O–C3′':'C3′–O–P'}</div>${naNt(st.turn?true:false,pr[1],'rev')}</div>${tag('p'+pb,st.pends[pb],'Bottom end of the other group’s strand')}
+   <button type="button" class="ibtn ghost turnbtn" ${st.done||!j?'disabled':''}>⟲ Turn it around</button></div>`;
+  b.innerHTML=mine+partner;
+  b.querySelectorAll('[data-p]').forEach(t=>t.onclick=()=>{if(st.done||st.join)return;const id=t.dataset.p,side=id.slice(-1);st.picks=st.picks.filter(p=>p.slice(-1)!==side||p===id);st.picks=st.picks.includes(id)?st.picks.filter(p=>p!==id):st.picks.concat(id);render();const f=area.querySelector(`[data-p="${id}"]`);if(f)f.focus()});
+  b.querySelectorAll('[data-end]').forEach(t=>t.onclick=()=>{if(st.done)return;const e=t.dataset.end;if(e[0]==='p')st.pends[e[1]]=cyc(st.pends[e[1]]);else st.ends[e]=cyc(st.ends[e]);render();const f=area.querySelector(`[data-end="${e}"]`);if(f)f.focus()});
+  const tb=b.querySelector('.turnbtn');if(tb)tb.onclick=()=>{if(st.done)return;st.turn=!st.turn;render();status(area,'The other strand is turned around.');const f=area.querySelector('.turnbtn');if(f)f.focus()};
+  area.querySelector('.cutbtn').disabled=st.done||!!st.join;area.querySelector('.wcount').textContent=st.join?1:0;save()}
+ function mount(a){area=a;a.innerHTML=(o.html||P(`Join your two nucleotides (<b>${x}</b> on top, <b>${y}</b> below) into a strand, label its 5′ and 3′ ends, and line it up beside the other group’s strand so the bases pair and the strands run in opposite directions.`))+
+   (o.steps||`<ol class="isteps"><li>Tap the piece of the C3′ –OH and the piece of the phosphate that leave as water, then press <b>✂️ Remove H₂O</b>.</li><li>Tap each end tag to label it 5′ or 3′.</li><li>Line up the other group’s strand (⟲ turns it) and label its ends. Then press Check Answer.</li></ol>`)+
+   `<div class="strands" role="group" aria-label="Two-nucleotide strands drawn as boxes: phosphate (P), sugar, base"></div><div class="ibar"><span class="water">💧 H₂O removed: <b class="wcount">0</b></span><button type="button" class="ibtn cutbtn">✂️ Remove H₂O</button><button type="button" class="ibtn ghost resetbtn">↺ Start over</button></div><div class="istatus" role="status" aria-live="polite"></div>`;
+  a.querySelector('.cutbtn').onclick=()=>{if(st.done||st.join)return;const top=st.picks.find(p=>p.endsWith('3')),bot=st.picks.find(p=>p.endsWith('p'));
+   if(!top||!bot){status(a,'Tap one piece on the C3′ –OH of the top nucleotide and one piece on the phosphate of the bottom one, then press ✂️.','warn');return}
+   if(top[0]===bot[0]){status(a,'Water is H–O–H: take an –OH from one group and an H from the other.','warn');return}
+   st.join=top==='h3'?'ok':'swap';st.picks=[];render();status(a,'💧 One H₂O out: the two nucleotides are joined. Now label the ends and line up the other strand.')};
+  a.querySelector('.resetbtn').onclick=()=>{if(st.done)return;Object.assign(st,{picks:[],join:null,ends:{t:'',b:''},turn:false,pends:{f:'',t:''}});render();status(a,'')};render()}
+ return {kind:'nastrand',mount,
+  checkI(){if(!st.join)return{ok:null,msg:'Join your two nucleotides first: tap the two pieces that leave as water, then press ✂️ Remove H₂O.'};
+   if(st.join==='swap'){st.join=null;render();return{ok:false,msg:'Your water came out, but the step says which O stays: the phosphate on C5′ bonds to the O of the –OH on C3′. Join them again.'}}
+   if(!st.ends.t||!st.ends.b)return{ok:null,msg:'Label both ends of your strand: tap each end tag.'};
+   if(st.ends.t!=='5′'||st.ends.b!=='3′')return{ok:false,msg:'Check the labels on your strand: name each end for the sugar carbon whose group is free there.'};
+   if(!st.pends.f||!st.pends.t)return{ok:null,msg:'Label both ends of the other group’s strand too.'};
+   if(!st.turn)return{ok:false,msg:'Line the strands up as in Figure 4: in this direction the bases across from each other do not pair.'};
+   if(st.pends.f!=='5′'||st.pends.t!=='3′')return{ok:false,msg:'Check the labels on the other group’s strand: name each end for the sugar carbon whose group is free there.'};return{ok:true}},
+  revealI(){Object.assign(st,{picks:[],join:'ok',ends:{t:'5′',b:'3′'},turn:true,pends:{f:'5′',t:'3′'}});render()},
+  lock(){st.done=true;render()},
+  hint:'A phosphodiester bond joins the phosphate on C5′ of one nucleotide to the O on C3′ of the next, and one water leaves. Each end of a strand is named for the sugar carbon whose group is free there. Paired strands run in opposite directions.',
+  get why(){return `Your strand reads 5′-${x}${y}-3′ from top to bottom; the other strand runs the opposite way (3′-${px}${py}-5′ beside it), so ${x}–${px} and ${y}–${py} pair: the strands are <b>antiparallel</b>.`}}}
+/* lab embed: ?embed=1&mode=na&task=pair&bases=AT | task=strand&seq=GA. Posts id pair-at / strand-ga. */
+let naFirst=true;
+const naUrl=(()=>{try{const p=new URLSearchParams(location.search);if(p.get('mode')!=='na')return null;const task=p.get('task')==='strand'?'strand':'pair';
+ if(task==='pair'){const b=(p.get('bases')||'').toUpperCase();if(!/^[AG][TCU]$/.test(b))return null;return {task,x:b[0],y:b[1],embed:p.get('embed')==='1',id:'pair-'+b.toLowerCase()}}
+ const s=(p.get('seq')||'').toUpperCase();if(!/^[ACGT]{2}$/.test(s)||s[0]===s[1]||naComp(s[0])===s[1])return null;return {task,seq:s,embed:p.get('embed')==='1',id:'strand-'+s.toLowerCase()}}catch(e){return null}})();
+function naPost(m){try{if(parent!==window&&naUrl)parent.postMessage(Object.assign({source:'drdan-game',game:'aminoacids',id:naUrl.id},m),'*')}catch(e){}}
+function naLabQ(){const u=naUrl,SK='amino-na-embed-'+u.id;let sv=null;try{sv=JSON.parse(sessionStorage.getItem(SK)||'null')}catch(e){}
+ const W={st:sv&&sv.st||null,tries:sv&&sv.tries||0,done:!!(sv&&sv.done),assisted:!!(sv&&sv.assisted)};const save=()=>{try{sessionStorage.setItem(SK,JSON.stringify(W))}catch(e){}};
+ const onState=x=>{W.st=x;save()};ddKind='na.lab-'+u.task;let q;
+ if(u.task==='pair')q=naPairQ({x:u.x,y:u.y,init:W.st,onState,
+   html:P(`Using the base models, line up <b>${NA_NAME[u.x]} (${u.x})</b> with <b>${NA_NAME[u.y]} (${u.y})</b> so that each N–H on one base points at an O or N on the other base, as in Figure 3. Draw each hydrogen bond that forms. If none can form, tap ✋.`)});
+ else q=naStrandQ({seq:u.seq,init:W.st,onState,
+   html:P(`Join your nucleotide (base <b>${u.seq[0]}</b>, on top) to another group’s nucleotide (base <b>${u.seq[1]}</b>): the phosphate on C5′ of one nucleotide bonds to the O of the –OH on C3′ of the other, and water is removed (a phosphodiester bond). Label the 5′ end and the 3′ end of your two-nucleotide strand. Then line it up beside another group’s strand so that the bases pair and the two strands run in opposite directions, as in Figure 4, and label its ends too.`)});
+ const _ck=q.checkI;q.checkI=function(){const r=_ck.call(this);if(r.ok===false){W.tries++;save();if(W.tries>=3)$('showBtn').hidden=false}return r};
+ const _lock=q.lock;q.lock=function(){_lock.call(this);const first=!W.done;W.done=true;W.assisted=W.assisted||!!state.revealed;save();if(first)naPost({done:true,assisted:W.assisted})};
+ const _why=Object.getOwnPropertyDescriptor(q,'why').get;
+ return Object.defineProperties(Object.assign(q,{showAfter:3,restoredDone:W.done}),{tries:{get:()=>W.tries},assisted:{get:()=>W.assisted},why:{get:()=>_why.call(q)+'<br><b>Model done.</b> Go back to the lab page for the next step.'}})}
+const naBag=ddKB(['pair','strand','pair','pair','strand']);
+function genNA(){if(naUrl&&naFirst){naFirst=false;return naLabQ()}naFirst=false;const t=naBag();return t==='pair'?naPairQ():naStrandQ()}
 
-const GEN={aa:genAA,build:genBuild,codon:genCodon,name:genName,levels:genLevels,interact:genInteract,zw:genZW};
+const GEN={aa:genAA,build:genBuild,codon:genCodon,name:genName,levels:genLevels,interact:genInteract,zw:genZW,na:genNA};
 
 /* ===== UI state, journey, rendering ===== */
 const MODES=[
@@ -1677,6 +1808,7 @@ const MODES=[
  {id:'levels',title:'Protein Structure',short:'Primary → quaternary',icon:'<path d="M10 38c6-4 0-10 6-14s0-10 6-14 4 6 10 2 6 6 6 6"/><circle cx="34" cy="34" r="6"/>'},
  {id:'interact',title:'R-Group Interactions',short:'Salt bridges, H bonds, S–S',icon:'<path d="M8 10v28M40 10v28M8 24h10M30 24h10"/><path d="M20 24h8" stroke-dasharray="2 3"/>'},
  {id:'zw',title:'Zwitterion & pH',short:'Move H⁺ in a model kit, set charges',icon:'<circle cx="14" cy="24" r="6"/><circle cx="34" cy="24" r="6"/><path d="M20 24h8"/><path d="M30 12c-4-4-10-4-14 0" stroke-dasharray="3 3"/>'},
+ {id:'na',img:'codon',title:'Nucleic Acid Bench',short:'Pair bases, join a 5′→3′ strand',icon:''},
  {id:'exam',title:'Exam Practice',short:'Final-exam style multiple choice',icon:'<rect x="11" y="8" width="26" height="33" rx="4"/><path d="M19 5h10v6H19z"/><path d="m16 20 3 3 5-6M16 31l3 3 5-6M28 21h4M28 32h4"/>'}
 ];
 const JKEY='itsdrdan-amino-journey-v1';
@@ -1692,7 +1824,7 @@ const BADGES=[
  {id:'chef',t:'💧 Peptide Chef',d:'10 correct in Condense & Hydrolyze',ok:j=>(j.modes.build||0)>=10},
  {id:'decoder',t:'🧬 Code Breaker',d:'10 correct in Codon Decoder',ok:j=>(j.modes.codon||0)>=10},
  {id:'folder',t:'🌀 Master Folder',d:'10 correct in Protein Structure',ok:j=>(j.modes.levels||0)>=10},
- {id:'explorer',t:'🧭 Explorer',d:'Answer in all seven modes',ok:j=>MODES.filter(m=>m.id!=='zw').every(m=>(j.modes[m.id]||0)>0)}
+ {id:'explorer',t:'🧭 Explorer',d:'Answer in all seven modes',ok:j=>MODES.filter(m=>m.id!=='zw'&&m.id!=='na').every(m=>(j.modes[m.id]||0)>0)}
 ];
 /* mascot: the bubble guy inside the Peptide Party logo; faces: normal, happy, wow, hmm */
 const LGN='#0b1550';
@@ -1716,7 +1848,7 @@ function renderJourney(){const lvl=Math.floor(journey.xp/100)+1,into=journey.xp%
 function awardXP(assisted){const before=Math.floor(journey.xp/100);if(assisted){journey.xp+=2;journey.assisted++}else{journey.xp+=10+Math.min(state.streak,5)*2;journey.correct++;journey.modes[state.mode]=(journey.modes[state.mode]||0)+1;journey.best=Math.max(journey.best,state.streak)}
  BADGES.forEach(b=>{if(!journey.badges[b.id]&&b.ok(journey)){journey.badges[b.id]=1;if(new URLSearchParams(location.search).get('embed')==='1')return;mascot('victory',4000);toast('Badge earned: '+badgeName(b),'assets/achievements/ach-'+b.id+'.webp')}});if(Math.floor(journey.xp/100)>before&&new URLSearchParams(location.search).get('embed')!=='1'){mascot('victory',4000);toast('Level up! You reached level '+(Math.floor(journey.xp/100)+1))}jSave();renderJourney()}
 const state={mode:'aa',q:null,selected:null,done:false,revealed:false,correct:0,streak:0,assisted:0};
-function buildModes(){$('modeGrid').innerHTML=MODES.map(m=>`<button class="mode-btn ${m.id===state.mode?'active':''}" data-mode="${m.id}" aria-pressed="${m.id===state.mode}"><span class="mode-icon art"><img src="assets/menu/mode-${m.id}.webp" width="44" height="44" alt="" aria-hidden="true"></span><span class="mode-name">${m.title}</span><small>${m.short}</small></button>`).join('');
+function buildModes(){$('modeGrid').innerHTML=MODES.map(m=>`<button class="mode-btn ${m.id===state.mode?'active':''}" data-mode="${m.id}" aria-pressed="${m.id===state.mode}"><span class="mode-icon art"><img src="assets/menu/mode-${m.img||m.id}.webp" width="44" height="44" alt="" aria-hidden="true"></span><span class="mode-name">${m.title}</span><small>${m.short}</small></button>`).join('');
  $('modeGrid').querySelectorAll('button').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;buildModes();nextQ();mascot('happy',1800);setVideoFor(state.mode);if(matchMedia('(max-width:700px)').matches)requestAnimationFrame(()=>requestAnimationFrame(()=>{const c=$('practice');window.scrollTo({top:Math.max(0,scrollY+c.getBoundingClientRect().top-8),behavior:'smooth'})}))})}
 function fb(kind,html){const f=$('feedback');f.className='feedback '+kind;f.innerHTML=html}
 /* remember open/closed state of the codon chart */
@@ -1800,8 +1932,8 @@ let urlMode=null;try{const m=new URLSearchParams(location.search).get('mode');if
 buildModes();renderRef();renderJourney();initVideos();nextQ();
 if(urlMode){setVideoFor(state.mode);ddJumpTo(()=>$('practice'))}
 /* ?embed=1&mode=zw&aa=…&form=… and ?embed=1&mode=build&seq=…&task=…: CHEM 3B lab embeds, the task only (see the Zwitterion & pH and Peptide lab embed notes) */
-{const zwE=zwUrl&&zwUrl.embed&&state.mode==='zw',pepE=pepUrl&&pepUrl.embed&&state.mode==='build';
- if(zwE||pepE){const post=zwE?zwPost:pepPost;document.documentElement.classList.add('embed');{const m=document.createElement('meta');m.name='dd-feedback';m.content='off';document.head.appendChild(m)}
+{const zwE=zwUrl&&zwUrl.embed&&state.mode==='zw',pepE=pepUrl&&pepUrl.embed&&state.mode==='build',naE=naUrl&&naUrl.embed&&state.mode==='na';
+ if(zwE||pepE||naE){const post=zwE?zwPost:pepE?pepPost:naPost;document.documentElement.classList.add('embed');{const m=document.createElement('meta');m.name='dd-feedback';m.content='off';document.head.appendChild(m)}
  $('nextBtn').hidden=true;const q=state.q;
  if(q&&q.restoredDone){state.done=true;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=true);fb('good','✅ '+q.why);post(zwE?{done:true,assisted:q.assisted,charge:q.charge}:{done:true,assisted:q.assisted})}
  const size=()=>post({height:Math.ceil(document.querySelector('.app').getBoundingClientRect().height)+8});if(window.ResizeObserver)new ResizeObserver(size).observe(document.querySelector('.app'));size();post({ready:true})}}

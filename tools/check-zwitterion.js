@@ -8,7 +8,7 @@
       prompts, hints and wrong-answer feedback never show the product (–NH3+, –COO−) or its net charge.
    4. Embed: ?embed=1&mode=zw&aa=…&form=… posts ready, height and done {id, assisted, charge}; keeps the task across a reload;
       fits 375 px with no side scrolling and 44 px targets; the menu, hero and score are hidden.
-   5. Normal play: 8 modes on the menu and every other mode still makes questions with no errors; axe finds no serious issue in the mode. */
+   5. Normal play: 9 modes on the menu and every other mode still makes questions with no errors; axe finds no serious issue in the mode. */
 const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 let fails = 0;
@@ -78,9 +78,9 @@ srv.listen(0, async () => { const port = srv.address().port, base = `http://loca
     await tapA(p, p, '.zw-draw [data-za="0"]'); await p.click('.zw-bar [data-zch="1"]');
     await tapA(p, p, '.zw-kit [data-za="4"]'); await p.click('.zw-bar [data-zch="-1"]'); await p.fill('.zw-net input', '0'); await p.click('#checkBtn');
     ok(/Correct/.test(await p.textContent('#feedback')), 'solving glycine by taps failed: ' + (await p.textContent('#feedback')).slice(0, 100));
-    /* other modes still work, 8 modes on the menu */
-    ok((await p.$$('#modeGrid .mode-btn')).length === 8, 'menu does not have 8 modes');
-    for (const m of ['aa', 'build', 'codon', 'name', 'levels', 'interact', 'zw', 'exam', 'aa']){ await p.click(`[data-mode="${m}"]`); await p.waitForTimeout(80); if (m !== 'exam') for (let i = 0; i < 6; i++){ await p.click('#nextBtn'); } }
+    /* other modes still work, 9 modes on the menu (Nucleic Acid Bench added 2026-12-03) */
+    ok((await p.$$('#modeGrid .mode-btn')).length === 9, 'menu does not have 9 modes');
+    for (const m of ['aa', 'build', 'codon', 'name', 'levels', 'interact', 'zw', 'na', 'exam', 'aa']){ await p.click(`[data-mode="${m}"]`); await p.waitForTimeout(80); if (m !== 'exam') for (let i = 0; i < 6; i++){ await p.click('#nextBtn'); } }
     /* axe on the mode */
     await p.click('[data-mode="zw"]'); await p.addScriptTag({path: path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js')});
     const ax = await p.evaluate(async () => (await axe.run('#practice', {runOnly: ['wcag2a', 'wcag2aa']})).violations.filter(v => /serious|critical/.test(v.impact)).map(v => v.id + ': ' + v.nodes.length));
