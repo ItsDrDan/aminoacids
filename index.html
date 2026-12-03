@@ -208,6 +208,8 @@ svg.diag{max-width:100%;height:auto}
 .njoin{display:flex;flex-direction:column;gap:6px;border:2px dashed #e8c34a;border-radius:10px;padding:6px}.nrow small{display:block;font-size:12px;color:#5b6b78;line-height:1.25}
 .nhits{display:flex;gap:6px;margin-top:3px}.nhit{flex:1 1 0;min-height:44px;min-width:44px;border:2px dashed #efc94c;background:#fff7d6;border-radius:10px;font-weight:900;font-size:16px;cursor:pointer;color:#2d3f4b}
 .nhit.picked{background:#ffd36b;border:2px solid #c08a2e}.nhit:disabled{opacity:.5;cursor:default}
+.strands>.scell{display:flex;flex-direction:column;justify-content:center;align-items:stretch;min-width:0}.strands{row-gap:6px;align-items:center}
+.nsel{min-height:44px;min-width:46px;background:#fee2e2;color:#2d3f4b;font:inherit;font-weight:900;font-size:16px;text-align:center}.nnext small{font-size:12px;color:#5b6b78;line-height:1.25}.ngap{height:14px}
 .endtag{min-height:44px;padding:6px 10px;font-size:15px}.turnbtn{min-height:44px;font-size:15px;padding:6px 10px}
 .formtog{display:flex;flex-wrap:wrap;gap:6px;margin:0 10px 8px}.formtog button{border:2px solid #d5dce2;border-radius:999px;background:#fff;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer}.formtog button.on{background:#fff0dc;border-color:#e2b878}
 
@@ -771,7 +773,7 @@ function qbWhy(item,picked,ctx){try{return window.QBWhy?(QBWhy.reason(item,picke
 <p class="footer-note source-note">Practice topics follow the CHEM 3B amino acids and proteins unit. Practice questions and structures are generated for this game; Exam Practice questions come from Final Boss.</p>
 <p class="footer-note source-note">This game collects anonymous practice stats (no names or student IDs) to help plan new lessons.<br><span class="dd-credit" style="display:inline-block;margin-top:6px"><strong>Game design and chemistry by ItsDrDan.</strong><br>I used AI (Claude by Anthropic) to help write the code, the way I hope you'll use it: as a tool, while checking every answer and understanding the chemistry and math behind it.</span></p>
 </div>
-<script src="assets/kit3d.js?v=1"></script>
+<script src="assets/kit3d.js?v=2"></script>
 <script>
 /* ===== Peptide Party engine: data + drawing ===== */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1685,9 +1687,10 @@ function zwPost(m){try{if(parent!==window&&zwUrl)parent.postMessage(Object.assig
            other. Key: the Watson–Crick faces (top, middle, bottom): A N–H, N, C–H; T/U O, N–H, O; G O, N–H, N–H; C N–H, N, O. A bond is right
            only straight across, between an N–H and a lone-pair O or N. A–T/A–U 2, G–C 3; A–C, G–T, G–U clash: ✋ "no hydrogen bonds" is the
            answer. Lines stay gray until Check (no green before checking).
-   strand: two nucleotides as boxes (phosphate, sugar, base), as the manual draws them. Join them: take the –OH from the phosphate on C5′ of the
-           lower nucleotide and the H from the –OH on C3′ of the upper one (water out, phosphodiester bond); label the 5′ and 3′ ends; line the
-           other group's strand up beside it (⟲ turns it) so the bases pair and the strands run in opposite directions; label its ends.
+   strand: 2–8 nucleotides as boxes (phosphate, sugar, base), as the manual draws them (the lab gives each student an 8-base strand of their
+           own). Join them: take the –OH from the phosphate on C5′ of the lower nucleotide and the H from the –OH on C3′ of the upper one (water
+           out, phosphodiester bond), one water per join; label the 5′ and 3′ ends; build the other group's strand beside it (choose each base,
+           ⟲ turns it) so the bases pair and the strands run in opposite directions; label its ends.
    Show Answer after 3 tries (wrong checks only; an unfinished check is a prompt). Normal play draws random pairs and strands. */
 const NA_FACE={A:[['D','N–H'],['A','N'],['C','C–H']],T:[['A','O'],['D','N–H'],['A','O']],U:[['A','O'],['D','N–H'],['A','O']],G:[['A','O'],['D','N–H'],['D','N–H']],C:[['D','N–H'],['A','N'],['A','O']]};
 const NA_NAME={A:'Adenine',T:'Thymine',U:'Uracil',G:'Guanine',C:'Cytosine'},NA_PUR={A:1,G:1};
@@ -1735,53 +1738,72 @@ function naPairQ(o={}){const x=o.x||pickOne(['A','G']),y=o.y||pickOne(['T','C','
   lock(){st.done=true;st.sel=null;render()},
   hint:'A hydrogen bond forms between an H on N (N–H) and a lone pair on an O or N that it points straight at. A C–H does not hydrogen bond.',
   get why(){return k.fit?`${NA_NAME[x]} and ${NA_NAME[y]} line up: each N–H points at an O or N, so they pair through <b>${k.rows.length} hydrogen bonds</b>.`:`${NA_NAME[x]} and ${NA_NAME[y]} do not line up: across the gap an N–H meets an N–H, or a lone pair meets a lone pair, so <b>no hydrogen bonds</b> form and they do not pair.`}}}
-/* strand: your two nucleotides (top x, bottom y) and the other group's strand (5′-comp(y) comp(x)-3′) */
+/* strand (2026-12-03 per-student strands, Dr. Dan: "lets make all dna strands different"): your strand of 2–8 nucleotides (seq, top to bottom),
+   joined one water at a time; the other group's strand is built beside it: the student chooses the base across from each of theirs, turns it
+   (⟲) so it runs the opposite way, and labels its ends. The key for any seq: every join H (C3′ –OH) + –OH (phosphate), your top end 5′ and
+   bottom end 3′, each partner base the complement (A–T, G–C), the partner turned (free phosphate at the bottom) and its ends 5′ (bottom), 3′ (top).
+   The first join is made by picking the two pieces that leave as water; each next join is the same, one ✂️ each. */
 function naNt(p,b,cls,extra){return `<div class="nt ${cls||''}">${p?`<span class="nbox np">P</span>`:'<span class="nbox nph"></span>'}<span class="nbox ns">sugar</span><span class="nbox nb">${b}</span>${extra||''}</div>`}
-function naStrandQ(o={}){const seq=o.seq||(()=>{const a=pickOne(['A','C','G','T']);return a+pickOne(['A','C','G','T'].filter(c=>c!==a&&c!==naComp(a)))})(),x=seq[0],y=seq[1],px=naComp(x),py=naComp(y);
- const st=Object.assign({picks:[],join:null,ends:{t:'',b:''},turn:false,pends:{f:'',t:''},done:false},o.init||{});let area;
- const save=()=>{if(o.onState)o.onState({join:st.join,ends:st.ends,turn:st.turn,pends:st.pends,done:st.done})};
- const cyc=v=>v===''?'5′':v==='5′'?'3′':'';
- function render(){const b=area.querySelector('.strands'),j=st.join,pk=id=>st.picks.includes(id);
+const naRandSeq=n=>Array.from({length:n},()=>pickOne(['A','C','G','T'])).join('');
+function naStrandQ(o={}){const seq=o.seq||naRandSeq(pickOne([2,3,4])),n=seq.length,B=[...seq],PB=B.map(b=>naComp(b));
+ const st=Object.assign({picks:[],joins:[],ends:{t:'',b:''},turn:false,pends:{f:'',t:''},pb:[],done:false},o.init||{});let area;
+ /* work saved before 2026-12-03 (two nucleotides, join: 'ok'|'swap'|null, partner bases given) */
+ if(!Array.isArray(st.joins))st.joins=[];if(st.join&&!st.joins.length)st.joins=[st.join];delete st.join;st.picks=[];
+ if(!Array.isArray(st.pb)||st.pb.length!==n)st.pb=Array(n).fill('');if(st.done&&st.pb.some(x=>!x))st.pb=PB.slice();
+ const save=()=>{if(o.onState)o.onState({joins:st.joins,ends:st.ends,turn:st.turn,pends:st.pends,pb:st.pb,done:st.done})};
+ const cyc=v=>v===''?'5′':v==='5′'?'3′':'',all=()=>st.joins.length>=n-1;
+ function render(){const b=area.querySelector('.strands'),J=st.joins.length,pk=id=>st.picks.includes(id),A=all();
   const tag=(id,v,lab)=>`<button type="button" class="ibtn ghost endtag" data-end="${id}" aria-label="${v||'Label end'}: ${lab}${v?'':' (not labeled)'}. Tap to change." ${st.done?'disabled':''}>${v||'Label end'}</button>`;
-  const grp=(id,t,lab)=>`<button type="button" class="nhit${pk(id)?' picked':''}" data-p="${id}" aria-pressed="${pk(id)}" aria-label="${lab}" ${st.done||j?'disabled':''}>${t}</button>`;
-  const mine=`<div class="scol"><div class="sname">Your strand</div>${j?tag('t',st.ends.t,'Top end of your strand'):''}${naNt(true,x,'')}
-   ${j?`<div class="nlink" aria-label="Phosphodiester bond: C3′–O–P">C3′–O–P</div>`:`<div class="njoin"><div class="nrow"><small>C3′ of the top sugar: –O–H</small><div class="nhits">${grp('oh3','–OH','The –OH on C3′ of the top nucleotide')}${grp('h3','H','The H of the –OH on C3′ of the top nucleotide')}</div></div>
-    <div class="nrow"><small>Phosphate on C5′ of the bottom sugar: P–O–H</small><div class="nhits">${grp('ohp','–OH','An –OH on the phosphate of the bottom nucleotide')}${grp('hp','H','The H of an –OH on the phosphate of the bottom nucleotide')}</div></div></div>`}
-   ${naNt(!j,y,j?'linked':'')}${j?tag('b',st.ends.b,'Bottom end of your strand'):''}</div>`;
-  const pr=st.turn?[px,py]:[py,px],pt=st.turn?'t':'f',pb=st.turn?'f':'t';/* f = the partner's free-phosphate end */
-  const partner=`<div class="scol partner"><div class="sname">Other group’s strand</div>${tag('p'+pt,st.pends[pt],'Top end of the other group’s strand')}
-   <div class="pnt">${naNt(st.turn?false:true,pr[0],'rev')}<div class="nlink">${st.turn?'P–O–C3′':'C3′–O–P'}</div>${naNt(st.turn?true:false,pr[1],'rev')}</div>${tag('p'+pb,st.pends[pb],'Bottom end of the other group’s strand')}
-   <button type="button" class="ibtn ghost turnbtn" ${st.done||!j?'disabled':''}>⟲ Turn it around</button></div>`;
-  b.innerHTML=mine+partner;
-  b.querySelectorAll('[data-p]').forEach(t=>t.onclick=()=>{if(st.done||st.join)return;const id=t.dataset.p,side=id.slice(-1);st.picks=st.picks.filter(p=>p.slice(-1)!==side||p===id);st.picks=st.picks.includes(id)?st.picks.filter(p=>p!==id):st.picks.concat(id);render();const f=area.querySelector(`[data-p="${id}"]`);if(f)f.focus()});
+  const grp=(id,t,lab)=>`<button type="button" class="nhit${pk(id)?' picked':''}" data-p="${id}" aria-pressed="${pk(id)}" aria-label="${lab}" ${st.done||J?'disabled':''}>${t}</button>`;
+  /* one grid row per nucleotide and per link, so each base sits straight across from its partner */
+  const pt=st.turn?'t':'f',pb=st.turn?'f':'t';/* f = the partner's free-phosphate end */
+  const sel=i=>`<select class="nbox nb nsel" data-pb="${i}" aria-label="Base of the other group’s strand across from your ${B[i]} (nucleotide ${i+1} from the top)" ${st.done?'disabled':''}>${['','A','C','G','T'].map(v=>`<option value="${v}"${st.pb[i]===v?' selected':''}>${v||'?'}</option>`).join('')}</select>`;
+  let h=`<div class="sname">Your strand</div><div class="sname">Other group’s strand</div><div class="scell">${A?tag('t',st.ends.t,'Top end of your strand'):''}</div><div class="scell">${tag('p'+pt,st.pends[pt],'Top end of the other group’s strand')}</div>`;
+  for(let i=0;i<n;i++){if(i){const k=i-1;let m;
+    if(k<J)m=`<div class="nlink" aria-label="Phosphodiester bond: C3′–O–P">C3′–O–P</div>`;
+    else if(k===J&&!J)m=`<div class="njoin"><div class="nrow"><small>C3′ of the top sugar: –O–H</small><div class="nhits">${grp('oh3','–OH','The –OH on C3′ of the top nucleotide')}${grp('h3','H','The H of the –OH on C3′ of the top nucleotide')}</div></div>
+     <div class="nrow"><small>Phosphate on C5′ of the next sugar: P–O–H</small><div class="nhits">${grp('ohp','–OH','An –OH on the phosphate of the next nucleotide')}${grp('hp','H','The H of an –OH on the phosphate of the next nucleotide')}</div></div></div>`;
+    else if(k===J)m=`<div class="njoin nnext"><small>Next join: the same two pieces leave as water. Press ✂️ Remove H₂O.</small></div>`;
+    else m='<div class="ngap" aria-hidden="true"></div>';
+    h+=`<div class="scell">${m}</div><div class="scell"><div class="nlink">${st.turn?'P–O–C3′':'C3′–O–P'}</div></div>`;}
+   h+=`<div class="scell">${naNt(i===0||i-1>=J,B[i],i&&i-1<J?'linked':'')}</div><div class="scell"><div class="nt rev">${(st.turn?i===n-1:i===0)?'<span class="nbox np">P</span>':'<span class="nbox nph"></span>'}<span class="nbox ns">sugar</span>${sel(i)}</div></div>`;}
+  h+=`<div class="scell">${A?tag('b',st.ends.b,'Bottom end of your strand'):''}</div><div class="scell">${tag('p'+pb,st.pends[pb],'Bottom end of the other group’s strand')}</div><div></div><div class="scell"><button type="button" class="ibtn ghost turnbtn" ${st.done||!A?'disabled':''}>⟲ Turn it around</button></div>`;
+  b.innerHTML=h;
+  b.querySelectorAll('[data-p]').forEach(t=>t.onclick=()=>{if(st.done||st.joins.length)return;const id=t.dataset.p,side=id.slice(-1);st.picks=st.picks.filter(p=>p.slice(-1)!==side||p===id);st.picks=st.picks.includes(id)?st.picks.filter(p=>p!==id):st.picks.concat(id);render();const f=area.querySelector(`[data-p="${id}"]`);if(f)f.focus()});
   b.querySelectorAll('[data-end]').forEach(t=>t.onclick=()=>{if(st.done)return;const e=t.dataset.end;if(e[0]==='p')st.pends[e[1]]=cyc(st.pends[e[1]]);else st.ends[e]=cyc(st.ends[e]);render();const f=area.querySelector(`[data-end="${e}"]`);if(f)f.focus()});
+  b.querySelectorAll('[data-pb]').forEach(t=>t.onchange=()=>{if(st.done)return;const i=+t.dataset.pb;st.pb[i]=t.value;render();const f=area.querySelector(`[data-pb="${i}"]`);if(f)f.focus()});
   const tb=b.querySelector('.turnbtn');if(tb)tb.onclick=()=>{if(st.done)return;st.turn=!st.turn;render();status(area,'The other strand is turned around.');const f=area.querySelector('.turnbtn');if(f)f.focus()};
-  area.querySelector('.cutbtn').disabled=st.done||!!st.join;area.querySelector('.wcount').textContent=st.join?1:0;save()}
- function mount(a){area=a;a.innerHTML=(o.html||P(`Join your two nucleotides (<b>${x}</b> on top, <b>${y}</b> below) into a strand, label its 5′ and 3′ ends, and line it up beside the other group’s strand so the bases pair and the strands run in opposite directions.`))+
-   (o.steps||`<ol class="isteps"><li>Tap the piece of the C3′ –OH and the piece of the phosphate that leave as water, then press <b>✂️ Remove H₂O</b>.</li><li>Tap each end tag to label it 5′ or 3′.</li><li>Line up the other group’s strand (⟲ turns it) and label its ends. Then press Check Answer.</li></ol>`)+
-   `<div class="strands" role="group" aria-label="Two-nucleotide strands drawn as boxes: phosphate (P), sugar, base"></div><div class="ibar"><span class="water">💧 H₂O removed: <b class="wcount">0</b></span><button type="button" class="ibtn cutbtn">✂️ Remove H₂O</button><button type="button" class="ibtn ghost resetbtn">↺ Start over</button></div><div class="istatus" role="status" aria-live="polite"></div>`;
-  a.querySelector('.cutbtn').onclick=()=>{if(st.done||st.join)return;const top=st.picks.find(p=>p.endsWith('3')),bot=st.picks.find(p=>p.endsWith('p'));
-   if(!top||!bot){status(a,'Tap one piece on the C3′ –OH of the top nucleotide and one piece on the phosphate of the bottom one, then press ✂️.','warn');return}
+  area.querySelector('.cutbtn').disabled=st.done||A;area.querySelector('.wcount').textContent=J;save()}
+ function mount(a){area=a;a.innerHTML=(o.html||P(`Join your ${n} nucleotides (bases <b>${B.join(', ')}</b> from top to bottom) into a strand, label its 5′ and 3′ ends, and line it up beside the other group’s strand: choose the base across from each of yours so the bases pair, and turn it so the strands run in opposite directions.`))+
+   (o.steps||`<ol class="isteps"><li>Tap the piece of the C3′ –OH and the piece of the phosphate that leave as water, then press <b>✂️ Remove H₂O</b>.${n>2?` Press it again for each next join (${n-1} in all).`:''}</li><li>Tap each end tag to label it 5′ or 3′.</li><li>Choose the base across from each of yours on the other group’s strand, line it up (⟲ turns it), and label its ends. Then press Check Answer.</li></ol>`)+
+   `<div class="strands" role="group" aria-label="Strands drawn as boxes: phosphate (P), sugar, base"></div><div class="ibar"><span class="water">💧 H₂O removed: <b class="wcount">0</b></span><button type="button" class="ibtn cutbtn">✂️ Remove H₂O</button><button type="button" class="ibtn ghost resetbtn">↺ Start over</button></div><div class="istatus" role="status" aria-live="polite"></div>`;
+  a.querySelector('.cutbtn').onclick=()=>{if(st.done||all())return;
+   if(st.joins.length){st.joins.push(st.joins[0]);render();status(a,`💧 One more H₂O out (${st.joins.length} of ${n-1}).${all()?' Every nucleotide is joined. Now label the ends and line up the other strand.':''}`);return}
+   const top=st.picks.find(p=>p.endsWith('3')),bot=st.picks.find(p=>p.endsWith('p'));
+   if(!top||!bot){status(a,'Tap one piece on the C3′ –OH of the top nucleotide and one piece on the phosphate of the next one, then press ✂️.','warn');return}
    if(top[0]===bot[0]){status(a,'Water is H–O–H: take an –OH from one group and an H from the other.','warn');return}
-   st.join=top==='h3'?'ok':'swap';st.picks=[];render();status(a,'💧 One H₂O out: the two nucleotides are joined. Now label the ends and line up the other strand.')};
-  a.querySelector('.resetbtn').onclick=()=>{if(st.done)return;Object.assign(st,{picks:[],join:null,ends:{t:'',b:''},turn:false,pends:{f:'',t:''}});render();status(a,'')};render()}
- return {kind:'nastrand',mount,
-  checkI(){if(!st.join)return{ok:null,msg:'Join your two nucleotides first: tap the two pieces that leave as water, then press ✂️ Remove H₂O.'};
-   if(st.join==='swap'){st.join=null;render();return{ok:false,msg:'Your water came out, but the step says which O stays: the phosphate on C5′ bonds to the O of the –OH on C3′. Join them again.'}}
+   st.joins=[top==='h3'?'ok':'swap'];st.picks=[];render();status(a,all()?'💧 One H₂O out: the nucleotides are joined. Now label the ends and line up the other strand.':`💧 One H₂O out (1 of ${n-1}). Press ✂️ Remove H₂O for each next join.`)};
+  a.querySelector('.resetbtn').onclick=()=>{if(st.done)return;Object.assign(st,{picks:[],joins:[],ends:{t:'',b:''},turn:false,pends:{f:'',t:''},pb:Array(n).fill('')});render();status(a,'')};render()}
+ return {kind:'nastrand',mount,seq,
+  checkI(){if(!st.joins.length)return{ok:null,msg:'Join your nucleotides first: tap the two pieces that leave as water, then press ✂️ Remove H₂O.'};
+   if(st.joins[0]==='swap'){st.joins=[];render();return{ok:false,msg:'Your water came out, but the step says which O stays: the phosphate on C5′ bonds to the O of the –OH on C3′. Join them again.'}}
+   if(!all())return{ok:null,msg:`Join every nucleotide: press ✂️ Remove H₂O for each join (${st.joins.length} of ${n-1} so far).`};
    if(!st.ends.t||!st.ends.b)return{ok:null,msg:'Label both ends of your strand: tap each end tag.'};
    if(st.ends.t!=='5′'||st.ends.b!=='3′')return{ok:false,msg:'Check the labels on your strand: name each end for the sugar carbon whose group is free there.'};
+   if(st.pb.some(x=>!x))return{ok:null,msg:'Choose a base for every nucleotide of the other group’s strand.'};
+   if(st.pb.some((x,i)=>x!==PB[i]))return{ok:false,msg:'Check the bases across from each other: each pair must be A with T or G with C.'};
    if(!st.pends.f||!st.pends.t)return{ok:null,msg:'Label both ends of the other group’s strand too.'};
-   if(!st.turn)return{ok:false,msg:'Line the strands up as in Figure 4: in this direction the bases across from each other do not pair.'};
+   if(!st.turn)return{ok:false,msg:'Line the strands up as in Figure 4: in this direction the two strands run the same way.'};
    if(st.pends.f!=='5′'||st.pends.t!=='3′')return{ok:false,msg:'Check the labels on the other group’s strand: name each end for the sugar carbon whose group is free there.'};return{ok:true}},
-  revealI(){Object.assign(st,{picks:[],join:'ok',ends:{t:'5′',b:'3′'},turn:true,pends:{f:'5′',t:'3′'}});render()},
+  revealI(){Object.assign(st,{picks:[],joins:Array(n-1).fill('ok'),ends:{t:'5′',b:'3′'},turn:true,pends:{f:'5′',t:'3′'},pb:PB.slice()});render()},
   lock(){st.done=true;render()},
-  hint:'A phosphodiester bond joins the phosphate on C5′ of one nucleotide to the O on C3′ of the next, and one water leaves. Each end of a strand is named for the sugar carbon whose group is free there. Paired strands run in opposite directions.',
-  get why(){return `Your strand reads 5′-${x}${y}-3′ from top to bottom; the other strand runs the opposite way (3′-${px}${py}-5′ beside it), so ${x}–${px} and ${y}–${py} pair: the strands are <b>antiparallel</b>.`}}}
-/* lab embed: ?embed=1&mode=na&task=pair&bases=AT | task=strand&seq=GA. Posts id pair-at / strand-ga. */
+  hint:'A phosphodiester bond joins the phosphate on C5′ of one nucleotide to the O on C3′ of the next, and one water leaves. Each end of a strand is named for the sugar carbon whose group is free there. A pairs with T and G with C, and paired strands run in opposite directions.',
+  get why(){return `Your strand reads 5′-${seq}-3′ from top to bottom; the other strand runs the opposite way (3′-${PB.join('')}-5′ beside it, or 5′-${PB.slice().reverse().join('')}-3′ read from its own 5′ end), so each base pairs (A–T, G–C): the strands are <b>antiparallel</b>.`}}}
+/* lab embed: ?embed=1&mode=na&task=pair&bases=AT | task=strand&seq=<2–8 of A, C, G, T> (each student's own, from the lab). Posts id pair-at / strand-<seq>. */
 let naFirst=true;
 const naUrl=(()=>{try{const p=new URLSearchParams(location.search);if(p.get('mode')!=='na')return null;const task=p.get('task')==='strand'?'strand':'pair';
  if(task==='pair'){const b=(p.get('bases')||'').toUpperCase();if(!/^[AG][TCU]$/.test(b))return null;return {task,x:b[0],y:b[1],embed:p.get('embed')==='1',id:'pair-'+b.toLowerCase()}}
- const s=(p.get('seq')||'').toUpperCase();if(!/^[ACGT]{2}$/.test(s)||s[0]===s[1]||naComp(s[0])===s[1])return null;return {task,seq:s,embed:p.get('embed')==='1',id:'strand-'+s.toLowerCase()}}catch(e){return null}})();
+ const s=(p.get('seq')||'').toUpperCase();if(!/^[ACGT]{2,8}$/.test(s))return null;return {task,seq:s,embed:p.get('embed')==='1',id:'strand-'+s.toLowerCase()}}catch(e){return null}})();
 function naPost(m){try{if(parent!==window&&naUrl)parent.postMessage(Object.assign({source:'drdan-game',game:'aminoacids',id:naUrl.id},m),'*')}catch(e){}}
 function naLabQ(){const u=naUrl,SK='amino-na-embed-'+u.id;let sv=null;try{sv=JSON.parse(sessionStorage.getItem(SK)||'null')}catch(e){}
  const W={st:sv&&sv.st||null,tries:sv&&sv.tries||0,done:!!(sv&&sv.done),assisted:!!(sv&&sv.assisted)};const save=()=>{try{sessionStorage.setItem(SK,JSON.stringify(W))}catch(e){}};
@@ -1789,7 +1811,7 @@ function naLabQ(){const u=naUrl,SK='amino-na-embed-'+u.id;let sv=null;try{sv=JSO
  if(u.task==='pair')q=naPairQ({x:u.x,y:u.y,init:W.st,onState,
    html:P(`Using the base models, line up <b>${NA_NAME[u.x]} (${u.x})</b> with <b>${NA_NAME[u.y]} (${u.y})</b> so that each N–H on one base points at an O or N on the other base, as in Figure 3. Draw each hydrogen bond that forms. If none can form, tap ✋.`)});
  else q=naStrandQ({seq:u.seq,init:W.st,onState,
-   html:P(`Join your nucleotide (base <b>${u.seq[0]}</b>, on top) to another group’s nucleotide (base <b>${u.seq[1]}</b>): the phosphate on C5′ of one nucleotide bonds to the O of the –OH on C3′ of the other, and water is removed (a phosphodiester bond). Label the 5′ end and the 3′ end of your two-nucleotide strand. Then line it up beside another group’s strand so that the bases pair and the two strands run in opposite directions, as in Figure 4, and label its ends too.`)});
+   html:P(u.seq.length===2?`Join your nucleotide (base <b>${u.seq[0]}</b>, on top) to another group’s nucleotide (base <b>${u.seq[1]}</b>): the phosphate on C5′ of one nucleotide bonds to the O of the –OH on C3′ of the other, and water is removed (a phosphodiester bond). Label the 5′ end and the 3′ end of your two-nucleotide strand. Then line it up beside another group’s strand: choose the base across from each of yours so that the bases pair, and turn it so the two strands run in opposite directions, as in Figure 4. Label its ends too.`:`Your strand is your own: <b>${u.seq.length} nucleotides</b> with the bases <b>${u.seq.split('').join(' ')}</b> from top to bottom (your nucleotide joined to other groups’ nucleotides). Join them: the phosphate on C5′ of one nucleotide bonds to the O of the –OH on C3′ of the other, and water is removed (a phosphodiester bond). Label the 5′ end and the 3′ end of your strand. Then line it up beside another group’s strand: choose the base across from each of yours so that the bases pair, and turn it so the two strands run in opposite directions, as in Figure 4. Label its ends too.`)});
  const _ck=q.checkI;q.checkI=function(){const r=_ck.call(this);if(r.ok===false){W.tries++;save();if(W.tries>=3)$('showBtn').hidden=false}return r};
  const _lock=q.lock;q.lock=function(){_lock.call(this);const first=!W.done;W.done=true;W.assisted=W.assisted||!!state.revealed;save();if(first)naPost({done:true,assisted:W.assisted})};
  const _why=Object.getOwnPropertyDescriptor(q,'why').get;
