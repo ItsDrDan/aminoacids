@@ -1040,28 +1040,29 @@ function waterNote(){return '<p class="footer-note inote">Drawn uncharged (–NH
 
 /* ===== Mode 2: Condense & Hydrolyze ===== */
 const bdBag=ddKB(['build','build','cut','rxn','build','cut','count','build','rxn']);
-function genBuild(){const t=bdBag();if(t==='build')return buildQ();if(t==='cut')return cutQ();if(t==='count')return countQ();return rxnQ()}
-function buildQ(){const n=Math.random()<.55?2:3,target=sample(AAK,n),style=pickOne(['3','3','1','full']);
+function genBuild(){if(pepUrl&&pepFirst){pepFirst=false;return pepLabQ()}const t=bdBag();if(t==='build')return buildQ();if(t==='cut')return cutQ();if(t==='count')return countQ();return rxnQ()}
+/* o (lab embed, 2026-12-03): {target, fixed (the chain already on the bench, linked), tray, style, html, steps, hint, init, onState} */
+function buildQ(o={}){const n=o.target?o.target.length:Math.random()<.55?2:3,target=o.target||sample(AAK,n),style=o.style||pickOne(['3','3','1','full']),fixed=o.fixed||[];
  const tLabel=style==='1'?target.map(k=>AA[k].one).join('–'):style==='full'?fullPep(target):seq3(target);
- const tray=shuf(target.concat(sample(AAK.filter(x=>!target.includes(x)),Math.max(2,5-n))));
- const st={placed:[],links:[],picks:[],water:0,busy:false,done:false};let area;
+ const tray=o.tray||shuf(target.concat(sample(AAK.filter(x=>!target.includes(x)),Math.max(2,5-n))));
+ const st=Object.assign({placed:fixed.slice(),links:fixed.slice(1).map(()=>true),picks:[],water:0,done:false},o.init||{},{busy:false});let area;
  const linksFull=()=>st.links.length===n-1&&st.links.every(Boolean);
  function render(hl){const hits=[];st.placed.forEach((k,i)=>{if(i===st.placed.length-1||!st.links[i])hits.push('oh-'+i);if(i===0||!st.links[i-1])hits.push('h-'+i)});
   const links=st.placed.map((_,i)=>!!st.links[i]);
   area.querySelector('.bench').innerHTML=st.placed.length?chainSVG(st.placed,{form:'neutral',links,hits:st.done?[]:hits,sel:st.picks,hl:hl||[],tags:true,scale:.82}):'<div class="bench-empty">Tap the amino acids above, N-terminus first.</div>';
   area.querySelector('.wcount').textContent=st.water;
   area.querySelector('.cutbtn').disabled=st.done||st.placed.length<2||linksFull();
-  area.querySelectorAll('.chip').forEach(c=>c.disabled=st.done||st.placed.length>=n)}
+  area.querySelectorAll('.chip').forEach(c=>c.disabled=st.done||st.placed.length>=n);if(o.onState)o.onState({placed:st.placed,links:st.links,water:st.water,done:st.done})}
  function mount(a,ctx){area=a;
-  a.innerHTML=P(`Build <b class="tgt">${tLabel}</b> by condensation.`)+
-   `<ol class="isteps"><li>Tap amino acids in order, <b>N-terminus first</b>.</li><li>Tap the <b>–OH</b> and the <b>H</b> that leave as water.</li><li>Press <b>✂️ Remove H₂O</b>. Repeat for each bond.</li></ol>`+
+  a.innerHTML=(o.html||P(`Build <b class="tgt">${tLabel}</b> by condensation.`))+
+   (o.steps||`<ol class="isteps"><li>Tap amino acids in order, <b>N-terminus first</b>.</li><li>Tap the <b>–OH</b> and the <b>H</b> that leave as water.</li><li>Press <b>✂️ Remove H₂O</b>. Repeat for each bond.</li></ol>`)+
    `<div class="tray">${tray.map(k=>`<button type="button" class="chip" data-k="${k}"><span class="chipname">${style==='3'?nm(k):k}</span>${aaSVG(k,'unch',{scale:.42})}</button>`).join('')}</div>`+
-   `<div class="bench scrollx"></div><div class="ibar"><span class="water">💧 H₂O removed: <b class="wcount">0</b></span><button type="button" class="ibtn cutbtn">✂️ Remove H₂O</button><button type="button" class="ibtn ghost resetbtn">↺ Start over</button></div><div class="istatus"></div>`+waterNote();
+   `<div class="bench scrollx" tabindex="0" role="group" aria-label="Peptide model (scrolls sideways)"></div><div class="ibar"><span class="water">💧 H₂O removed: <b class="wcount">0</b></span><button type="button" class="ibtn cutbtn">✂️ Remove H₂O</button><button type="button" class="ibtn ghost resetbtn">↺ Start over</button></div><div class="istatus"></div>`+waterNote();
   a.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{if(st.done||st.placed.length>=n)return;st.placed.push(c.dataset.k);st.links=st.placed.slice(1).map((_,i)=>!!st.links[i]);render();
    status(a,st.placed.length<n?`Placed ${st.placed.length} of ${n}.`:'All placed. Now tap an <b>–OH</b> on the left molecule and an <b>H</b> on the –NH₂ of the next one.')});
   a.querySelector('.bench').addEventListener('click',e=>{const g=e.target.closest('.grp.hit');if(!g||st.done||st.busy)return;const id=g.dataset.g,type=id.split('-')[0];
    st.picks=st.picks.filter(p=>p.split('-')[0]!==type||p===id);st.picks=st.picks.includes(id)?st.picks.filter(p=>p!==id):st.picks.concat(id);render()});
-  a.querySelector('.resetbtn').onclick=()=>{if(st.done)return;st.placed=[];st.links=[];st.picks=[];st.water=0;render();status(a,'')};
+  a.querySelector('.resetbtn').onclick=()=>{if(st.done)return;st.placed=fixed.slice();st.links=fixed.slice(1).map(()=>true);st.picks=[];st.water=0;render();status(a,'')};
   a.querySelector('.cutbtn').onclick=()=>{if(st.done||st.busy)return;if(st.placed.length<n){status(a,`Place all ${n} amino acids first.`,'warn');return}
    const oh=st.picks.find(p=>p.startsWith('oh-')),h=st.picks.find(p=>p.startsWith('h-'));
    if(!oh||!h){status(a,'Tap one <b>–OH</b> (from a –COOH) and one <b>H</b> (from an –NH₂), then press ✂️.','warn');return}
@@ -1070,7 +1071,7 @@ function buildQ(){const n=Math.random()<.55?2:3,target=sample(AAK,n),style=pickO
    if(j!==i+1){st.picks=[];render();status(a,j<i?'Chains are built <b>N → C</b>: the –COOH of the <b>left</b> amino acid joins the –NH₂ of the amino acid just to its <b>right</b>.':'Join neighbors only: pick the –OH and the H that face each other across one gap.','warn');return}
    st.busy=true;a.querySelectorAll(`.grp[data-g="${oh}"],.grp[data-g="${h}"]`).forEach(g=>g.classList.add('leave'));
    setTimeout(()=>{st.links[i]=true;st.water++;st.picks=[];st.busy=false;render([i]);const left=n-1-st.links.filter(Boolean).length;
-    status(a,left?`💧 One H₂O out, one peptide bond in (highlighted). ${left} more to go.`:'🎉 Every peptide bond is formed. Press <b>Check Answer</b>.','ok');
+    status(a,left?`💧 One H₂O out, one peptide bond in (highlighted). ${left} more to go.`:'No more pieces to join. Press <b>Check Answer</b>.','');
     const w=a.querySelector('.water');w.classList.remove('pop');void w.offsetWidth;w.classList.add('pop')},650)};
   render()}
  return {kind:'build',mount,
@@ -1078,18 +1079,20 @@ function buildQ(){const n=Math.random()<.55?2:3,target=sample(AAK,n),style=pickO
    if(st.placed.join()!==target.join())return{ok:false,msg:`Your chain is <b>${seq3(st.placed)}</b>, but the target is <b>${tLabel}</b>${style!=='3'?` (${seq3(target)})`:''}. The first amino acid placed is the N-terminus. Press ↺ Start over and try again.`};return{ok:true}},
   revealI(){st.placed=target.slice();st.links=target.slice(1).map(()=>true);st.water=n-1;st.picks=[];render(target.slice(1).map((_,i)=>i))},
   lock(){st.done=true;render(target.slice(1).map((_,i)=>i))},
-  hint:`Start with ${style==='3'?nm(target[0]):target[0]} on the left (the N-terminus). Each bond: the –OH from the left –COOH plus one H from the next –NH₂ leave as H₂O.`,
+  hint:o.hint||`Start with ${style==='3'?nm(target[0]):target[0]} on the left (the N-terminus). Each bond: the –OH from the left –COOH plus one H from the next –NH₂ leave as H₂O.`,
   why:`${n} amino acids → <b>${n-1} peptide bond${n>2?'s':''}</b> and <b>${n-1} H₂O</b>. Each water is the –OH of one –COOH plus an H from the next –NH₂. ${tLabel}${style!=='3'?` = ${seq3(target)}`:''} (${fullPep(target)}). At pH 7.4 the ends are ionized:`+scroll(chainSVG(target,{form:'zwit',hl:target.slice(1).map((_,i)=>i),scale:.62}))}}
-function cutQ(){const n=Math.random()<.65?3:4,seq=sample(AAK,n),v=pickOne(['release','between','dipep']);let t,txt;
- if(v==='release'){const end=pickOne(['N','C']);t=end==='N'?0:n-2;txt=`Hydrolyze one peptide bond so that <b>${nm(seq[end==='N'?0:n-1])} (${seq[end==='N'?0:n-1]})</b> is released as a free amino acid.`}
+/* o (lab embed, 2026-12-03): {seq, t (the bond to break, 0 = first), html, init, onState} */
+function cutQ(o={}){const n=o.seq?o.seq.length:Math.random()<.65?3:4,seq=o.seq||sample(AAK,n),v=pickOne(['release','between','dipep']);let t,txt;
+ if(o.seq){t=o.t;txt=o.html}
+ else if(v==='release'){const end=pickOne(['N','C']);t=end==='N'?0:n-2;txt=`Hydrolyze one peptide bond so that <b>${nm(seq[end==='N'?0:n-1])} (${seq[end==='N'?0:n-1]})</b> is released as a free amino acid.`}
  else if(v==='between'){t=rnd(0,n-2);txt=`Hydrolyze the peptide bond between <b>${seq[t]}</b> and <b>${seq[t+1]}</b>.`}
  else{t=rnd(0,n-2);const a=seq.slice(0,t+1),b=seq.slice(t+1),di=a.length===2?a:b.length===2?b:null;if(di)txt=`Hydrolyze one peptide bond so that one product is the dipeptide <b>${seq3(di)}</b>.`;else{txt=`Hydrolyze the peptide bond between <b>${seq[t]}</b> and <b>${seq[t+1]}</b>.`}}
- const st={sel:null,cut:null,done:false};let area;
+ const st=Object.assign({sel:null,cut:null,done:false},o.init||{});let area;
  const prods=c=>[seq.slice(0,c+1),seq.slice(c+1)].map(p=>p.length>1?seq3(p):`free ${p[0]}`).join(' + ');
  function render(){const links=seq.slice(1).map((_,i)=>st.cut!==i);const hits=st.cut==null&&!st.done?seq.slice(1).map((_,i)=>'pb-'+i):[];
   area.querySelector('.bench').innerHTML=chainSVG(seq,{form:'neutral',links,cut:st.cut==null,hits,sel:st.sel!=null?['pb-'+st.sel]:[],tags:true,glow:st.cut!=null?['oh-'+st.cut,'h-'+(st.cut+1)]:[],scale:.82});
-  area.querySelector('.addw').disabled=st.done||st.cut!=null;area.querySelector('.undo').disabled=st.done||st.cut==null}
- function mount(a){area=a;a.innerHTML=P(txt)+`<ol class="isteps"><li>Tap the <b>peptide bond</b> (C–N between two amino acids) to cut.</li><li>Press <b>💧 Add H₂O</b>.</li></ol><div class="bench scrollx"></div><div class="ibar"><button type="button" class="ibtn addw">💧 Add H₂O</button><button type="button" class="ibtn ghost undo">↺ Undo</button></div><div class="istatus"></div>`+waterNote();
+  area.querySelector('.addw').disabled=st.done||st.cut!=null;area.querySelector('.undo').disabled=st.done||st.cut==null;if(o.onState)o.onState({sel:st.sel,cut:st.cut,done:st.done})}
+ function mount(a){area=a;a.innerHTML=(o.seq?txt:P(txt))+`<ol class="isteps"><li>Tap the <b>peptide bond</b> (C–N between two amino acids) to cut.</li><li>Press <b>💧 Add H₂O</b>.</li></ol><div class="bench scrollx" tabindex="0" role="group" aria-label="Peptide model (scrolls sideways)"></div><div class="ibar"><button type="button" class="ibtn addw">💧 Add H₂O</button><button type="button" class="ibtn ghost undo">↺ Undo</button></div><div class="istatus"></div>`+waterNote();
   a.querySelector('.bench').addEventListener('click',e=>{const g=e.target.closest('.grp.hit');if(!g||st.done||st.cut!=null)return;st.sel=+g.dataset.g.split('-')[1];render();status(a,`Selected the bond between <b>${seq[st.sel]}</b> and <b>${seq[st.sel+1]}</b>. Press 💧 Add H₂O.`)});
   a.querySelector('.addw').onclick=()=>{if(st.sel==null){status(a,'Tap a peptide bond first (the C–N bond between two amino acids).','warn');return}st.cut=st.sel;render();status(a,`💧 Water split the bond: <b>–OH</b> went to the C=O carbon (new –COOH) and <b>H</b> went to the N (new –NH₂). Products: ${prods(st.cut)}. Press <b>Check Answer</b>.`,'ok')};
   a.querySelector('.undo').onclick=()=>{st.cut=null;render();status(a,'')};render()}
@@ -1633,6 +1636,33 @@ let zwFirst=true;const zwBag=bag(ZW_AA.flatMap(k=>['zw','base','acid'].map(f=>k+
 let zwUrl=null;try{const p=new URLSearchParams(location.search);if(p.get('mode')==='zw'){const k=zwKey(p.get('aa'));const f=['zw','base','acid'].includes(p.get('form'))?p.get('form'):null;if(k||f)zwUrl={k:k||'Gly',f:f||'zw',from:['unch','zw'].includes(p.get('from'))?p.get('from'):null,embed:p.get('embed')==='1'}}}catch(e){}
 function genZW(){let k,f,from=null,emb=false;if(zwUrl&&zwFirst){k=zwUrl.k;f=zwUrl.f;from=zwUrl.from;emb=zwUrl.embed}else if(zwFirst){k='Gly';f='zw'}else{[k,f]=zwBag().split('|')}zwFirst=false;ddKind='zw.'+k.toLowerCase()+'-'+f;
  if(!emb)return zwQ(k,f,{from});const id=k.toLowerCase()+'-'+f;return zwQ(k,f,{from,embed:true,saveKey:'amino-zw-embed-'+id+(from?'-'+from:''),onDone:r=>zwPost({done:true,assisted:r.assisted,charge:r.charge})})}
+/* ===== Peptide lab embed (2026-12-03): CHEM 3B Exp 12 Part A, the class peptide =====
+   ?embed=1&mode=build&seq=<3-letter codes joined by ->&task=join|cut
+   join: the chain's C-terminal amino acid(s) are already on the bench (every code but the last, linked); the student adds the last one
+         (their own amino acid), taps the –OH of the chain's –COOH and one H of their –NH₂, and removes the water (manual A.2).
+   cut:  the last amino acids of the chain, the student's own at the C-terminus; the student taps the peptide bond that joins their amino
+         acid to the chain and adds the water back (manual A.4).
+   Posts {source:'drdan-game', game:'aminoacids', id:'<task>-<codes>' (e.g. join-gly-ser), ready|height|done, assisted}. Show Answer appears
+   after 3 tries (wrong checks only); the half-done work and a finished task survive a reload (sessionStorage). */
+let pepFirst=true;
+const pepUrl=(()=>{try{const p=new URLSearchParams(location.search);if(p.get('mode')!=='build'||!p.get('seq'))return null;
+ const seq=p.get('seq').split(/[-–,\s]+/).filter(Boolean).map(x=>AAK.find(k=>k.toLowerCase()===x.toLowerCase()));if(seq.length<2||seq.length>4||seq.some(x=>!x))return null;
+ const task=p.get('task')==='cut'?'cut':'join';return {seq,task,embed:p.get('embed')==='1',id:task+'-'+seq.join('-').toLowerCase()}}catch(e){return null}})();
+function pepPost(m){try{if(parent!==window&&pepUrl)parent.postMessage(Object.assign({source:'drdan-game',game:'aminoacids',id:pepUrl.id},m),'*')}catch(e){}}
+function pepLabQ(){const u=pepUrl,seq=u.seq,me=seq[seq.length-1],SK='amino-pep-embed-'+u.id;let sv=null;try{sv=JSON.parse(sessionStorage.getItem(SK)||'null')}catch(e){}
+ const W={st:sv&&sv.st||null,tries:sv&&sv.tries||0,done:!!(sv&&sv.done),assisted:!!(sv&&sv.assisted)};const save=()=>{try{sessionStorage.setItem(SK,JSON.stringify(W))}catch(e){}};
+ const onState=x=>{W.st=x;save()};ddKind='build.lab-'+u.task;let q;
+ if(u.task==='join'){const chain=seq.slice(0,-1),end=chain[chain.length-1];
+  const tray=W.st&&W.st.tray||shuf([me,...sample(AAK.filter(k=>!seq.includes(k)),2)]);
+  q=buildQ({target:seq,fixed:chain,tray,style:'3',init:W.st&&{placed:W.st.placed,links:W.st.links,water:W.st.water,done:W.st.done},onState:x=>onState(Object.assign(x,{tray})),
+   html:P(`Your instructor calls your group. Bring your <b>${nm(me)} (${me})</b> to the class chain, which ends in <b>${nm(end)} (${end})</b>. Remove the –OH from the –COOH group at the C-terminus of the chain, and remove one –H from the –NH₂ group of your amino acid. Join them into a water molecule, and join the carbonyl carbon of the chain to your nitrogen.`),
+   steps:`<ol class="isteps"><li>Tap your amino acid to bring it to the end of the chain.</li><li>Tap the <b>–OH</b> and the <b>H</b> that leave as water.</li><li>Press <b>✂️ Remove H₂O</b>.</li></ol>`,
+   hint:'The chain is written N-terminus (left) to C-terminus (right). Your amino acid goes on the C-terminus end. The water is made from the chain’s –OH and one H from your –NH₂.'})}
+ else q=cutQ({seq,t:seq.length-2,init:W.st&&{sel:W.st.sel,cut:W.st.cut,done:W.st.done},onState,
+   html:P(`Hydrolysis: your <b>${nm(me)} (${me})</b> is the C-terminus of the class chain now (the last ${seq.length} amino acids are shown). Break the peptide bond that joins your amino acid to the chain (the bond between the carbonyl carbon and the nitrogen), and add the pieces of your water molecule back.`)});
+ const _ck=q.checkI;q.checkI=function(){const r=_ck.call(this);if(r.ok===false){W.tries++;save();if(W.tries>=3)$('showBtn').hidden=false}return r};
+ const _lock=q.lock;q.lock=function(){_lock.call(this);const first=!W.done;W.done=true;W.assisted=W.assisted||!!state.revealed;save();if(first)pepPost({done:true,assisted:W.assisted})};
+ return Object.assign(q,{showAfter:3,get tries(){return W.tries},restoredDone:W.done,get assisted(){return W.assisted}})}
 /* lab embed messages to the parent page */
 function zwPost(m){try{if(parent!==window&&zwUrl)parent.postMessage(Object.assign({source:'drdan-game',game:'aminoacids',id:zwUrl.k.toLowerCase()+'-'+zwUrl.f},m),'*')}catch(e){}}
 
@@ -1684,7 +1714,7 @@ function renderJourney(){const lvl=Math.floor(journey.xp/100)+1,into=journey.xp%
  $('modeXp').innerHTML=MODES.map(m=>`<div><b>${journey.modes[m.id]||0}</b>${m.title}</div>`).join('');
  $('jbadges').innerHTML=BADGES.map(b=>`<div class="jbadge ${journey.badges[b.id]?'earned':''}"><img class="jb-ico" src="assets/achievements/ach-${b.id}.webp" width="40" height="40" alt="" aria-hidden="true"><div><div class="bt">${badgeName(b)}</div>${b.d}</div></div>`).join('')}
 function awardXP(assisted){const before=Math.floor(journey.xp/100);if(assisted){journey.xp+=2;journey.assisted++}else{journey.xp+=10+Math.min(state.streak,5)*2;journey.correct++;journey.modes[state.mode]=(journey.modes[state.mode]||0)+1;journey.best=Math.max(journey.best,state.streak)}
- BADGES.forEach(b=>{if(!journey.badges[b.id]&&b.ok(journey)){journey.badges[b.id]=1;mascot('victory',4000);toast('Badge earned: '+badgeName(b),'assets/achievements/ach-'+b.id+'.webp')}});if(Math.floor(journey.xp/100)>before){mascot('victory',4000);toast('Level up! You reached level '+(Math.floor(journey.xp/100)+1))}jSave();renderJourney()}
+ BADGES.forEach(b=>{if(!journey.badges[b.id]&&b.ok(journey)){journey.badges[b.id]=1;if(new URLSearchParams(location.search).get('embed')==='1')return;mascot('victory',4000);toast('Badge earned: '+badgeName(b),'assets/achievements/ach-'+b.id+'.webp')}});if(Math.floor(journey.xp/100)>before&&new URLSearchParams(location.search).get('embed')!=='1'){mascot('victory',4000);toast('Level up! You reached level '+(Math.floor(journey.xp/100)+1))}jSave();renderJourney()}
 const state={mode:'aa',q:null,selected:null,done:false,revealed:false,correct:0,streak:0,assisted:0};
 function buildModes(){$('modeGrid').innerHTML=MODES.map(m=>`<button class="mode-btn ${m.id===state.mode?'active':''}" data-mode="${m.id}" aria-pressed="${m.id===state.mode}"><span class="mode-icon art"><img src="assets/menu/mode-${m.id}.webp" width="44" height="44" alt="" aria-hidden="true"></span><span class="mode-name">${m.title}</span><small>${m.short}</small></button>`).join('');
  $('modeGrid').querySelectorAll('button').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;buildModes();nextQ();mascot('happy',1800);setVideoFor(state.mode);if(matchMedia('(max-width:700px)').matches)requestAnimationFrame(()=>requestAnimationFrame(()=>{const c=$('practice');window.scrollTo({top:Math.max(0,scrollY+c.getBoundingClientRect().top-8),behavior:'smooth'})}))})}
@@ -1737,7 +1767,7 @@ function check(){if(state.done||!state.q)return;const q=state.q;
  const r=q.checkI();if(r.ok===null){fb('bad','👆 '+r.msg);return}if(!r.ok){wrong(r.msg);return}finish()}
 function hint(){if(state.done||!state.q)return;$('hintBox').innerHTML='💡 '+state.q.hint;$('hintBox').className='hintbox show'}
 function show(){if(state.done||!state.q)return;state.revealed=true;if(state.q.kind==='mc')state.selected=state.q.answer;else state.q.revealI();finish()}
-function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const box=$('celebrate'),cols=['#ff7d73','#70b7e8','#8fd8c8','#f7c968','#b9a3e6','#f2a8c4'];for(let i=0;i<55;i++){const p=document.createElement('i');p.className='confetti';p.style.left=Math.random()*100+'vw';p.style.top='-20px';p.style.background=cols[i%6];p.style.animationDelay=Math.random()*.5+'s';box.appendChild(p);setTimeout(()=>p.remove(),3600)}}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches||new URLSearchParams(location.search).get('embed')==='1')return;const box=$('celebrate'),cols=['#ff7d73','#70b7e8','#8fd8c8','#f7c968','#b9a3e6','#f2a8c4'];for(let i=0;i<55;i++){const p=document.createElement('i');p.className='confetti';p.style.left=Math.random()*100+'vw';p.style.top='-20px';p.style.background=cols[i%6];p.style.animationDelay=Math.random()*.5+'s';box.appendChild(p);setTimeout(()=>p.remove(),3600)}}
 
 /* ===== Reference ===== */
 function renderRef(){const rows=['np','pn','ac','ba'].map(c=>`<tr class="clsrow"><th colspan="4" style="background:${CLSCOL[c]}">${CLS[c]}${c==='np'?' (hydrophobic)':c==='pn'?' (hydrophilic, no charge)':c==='ac'?' (− at pH 7.4)':' (+ at pH 7.4)'}</th></tr>`+AAK.filter(k=>AA[k].cls===c).map(k=>`<tr><td><b>${nm(k)}</b>${AA[k].ess?' <span class="ess" title="essential">E</span>':''}</td><td>${k}</td><td>${AA[k].one}</td><td>${esc(FEAT[k].replace(/^R = /,''))}</td></tr>`).join('')).join('');
@@ -1769,11 +1799,12 @@ function ddJumpTo(get){let moved=false;const stop=()=>{moved=true};['wheel','tou
 let urlMode=null;try{const m=new URLSearchParams(location.search).get('mode');if(MODES.some(x=>x.id===m)){state.mode=m;urlMode=m}}catch{}
 buildModes();renderRef();renderJourney();initVideos();nextQ();
 if(urlMode){setVideoFor(state.mode);ddJumpTo(()=>$('practice'))}
-/* ?embed=1&mode=zw&aa=…&form=…: CHEM 3B lab embed, the task only (see the Zwitterion & pH notes) */
-if(zwUrl&&zwUrl.embed&&state.mode==='zw'){document.documentElement.classList.add('embed');{const m=document.createElement('meta');m.name='dd-feedback';m.content='off';document.head.appendChild(m)}
+/* ?embed=1&mode=zw&aa=…&form=… and ?embed=1&mode=build&seq=…&task=…: CHEM 3B lab embeds, the task only (see the Zwitterion & pH and Peptide lab embed notes) */
+{const zwE=zwUrl&&zwUrl.embed&&state.mode==='zw',pepE=pepUrl&&pepUrl.embed&&state.mode==='build';
+ if(zwE||pepE){const post=zwE?zwPost:pepPost;document.documentElement.classList.add('embed');{const m=document.createElement('meta');m.name='dd-feedback';m.content='off';document.head.appendChild(m)}
  $('nextBtn').hidden=true;const q=state.q;
- if(q&&q.restoredDone){state.done=true;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=true);fb('good','✅ '+q.why);zwPost({done:true,assisted:q.assisted,charge:q.charge})}
- const size=()=>zwPost({height:Math.ceil(document.querySelector('.app').getBoundingClientRect().height)+8});if(window.ResizeObserver)new ResizeObserver(size).observe(document.querySelector('.app'));size();zwPost({ready:true})}
+ if(q&&q.restoredDone){state.done=true;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=true);fb('good','✅ '+q.why);post(zwE?{done:true,assisted:q.assisted,charge:q.charge}:{done:true,assisted:q.assisted})}
+ const size=()=>post({height:Math.ceil(document.querySelector('.app').getBoundingClientRect().height)+8});if(window.ResizeObserver)new ResizeObserver(size).observe(document.querySelector('.app'));size();post({ready:true})}}
 /* in the short textbook box the phone-only sticky button row would cover the question, so it scrolls with the page there */
 if(ddLabView(['practice'])){const st=document.createElement('style');st.textContent='.btn-row{position:static!important;background:none!important}';document.head.appendChild(st)}
 $('refDetails').addEventListener('toggle',()=>{if($('refDetails').open)mascot('wow',1800)});$('hintBtn').addEventListener('click',()=>{if(!state.done)mascot('thinking')});

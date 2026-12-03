@@ -3,7 +3,7 @@
 Interactive study game by Dr. Dan (ItsDrDan) for the CHEM 3B amino acids and proteins unit.
 
 - **Amino Acids & R Groups**: names, 3- and 1-letter codes, side-chain classes, zwitterions and charge (pH 7.4, pH = pI, below/above pI)
-- **Condense & Hydrolyze**: build peptides by removing H₂O; cut peptide bonds by adding H₂O
+- **Condense & Hydrolyze**: build peptides by removing H₂O; cut peptide bonds by adding H₂O. Lab embed (CHEM 3B Exp 12 Part A, the class peptide): `?embed=1&mode=build&seq=Gly-Ala-Ser&task=join|cut` (join: the chain is on the bench, add the last amino acid; cut: break the bond to the last one; posts done id `join-gly-ala-ser` / `cut-gly-ala-ser`; Show Answer after 3 tries; checks in `tools/check-pepembed.js`)
 - **Codon Decoder**: translate mRNA with the codon chart, anticodons, mutations
 - **Name That Peptide**: N- to C-terminus naming, -yl names, one-letter sequences
 - **Protein Structure**: primary, secondary (α-helix, β-sheet), tertiary, quaternary
