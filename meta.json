@@ -23,5 +23,11 @@
   ],
   "version": "7",
   "status": "working",
-  "logo": "logo.png"
+  "logo": "logo.png",
+  "provides": [
+    {
+      "what": "3-D model-kit engine (Kit3D, from chem3alabs lab 6a)",
+      "where": "assets/kit3d.js"
+    }
+  ]
 }
