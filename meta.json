@@ -21,18 +21,19 @@
     "disulfide bonds",
     "denaturation"
   ],
-  "version": "9",
+  "version": "10",
   "status": "working",
   "logo": "logo.png",
   "provides": [
     {
       "what": "3-D model-kit engine (Kit3D, from chem3alabs lab 6a)",
-      "where": "assets/kit3d.js"
+      "where": "assets/kit3d.js",
+      "use": "Kit3D.EL.R is a pink one-hole R ball for a generic side chain or carbon group: use it instead of leaving an empty hole"
     },
     {
       "what": "Lab embeds: zwitterion/pH, peptide condense & hydrolyze, nucleic acid base pairs and strands",
       "where": "index.html",
-      "use": "?embed=1&mode=zw&aa=gly&form=zw|base|acid · ?embed=1&mode=build&seq=<codes>&task=join|cut · ?embed=1&mode=na&task=pair&bases=AT or task=strand&seq=<2-8 bases>; posts done to the parent (no badges/confetti in embeds); use through chem3blabs/shared/gameframe.js"
+      "use": "?embed=1&mode=zw&aa=r|gly|…&form=zw|base|acid (aa=r: generic amino acid, pink R ball) ·?embed=1&mode=build&seq=<codes>&task=join|cut · ?embed=1&mode=na&task=pair&bases=AT or task=strand&seq=<2-8 bases>; posts done to the parent (no badges/confetti in embeds); use through chem3blabs/shared/gameframe.js"
     }
   ]
 }

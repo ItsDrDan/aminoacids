@@ -253,6 +253,7 @@ svg.diag{max-width:100%;height:auto}
 #showBtn[hidden],#nextBtn[hidden]{display:none!important}
 .zw-step{background:#fff6d6;border-radius:12px;padding:8px 12px;font-size:15px;margin:6px 0;line-height:1.4}
 .zw-from{font-size:14px;color:var(--muted);margin:4px 0}
+.zw-r{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f39ac6,#d63d8f 55%,#86194f);color:#fff;font-weight:800;font-size:12px;vertical-align:-5px;margin-right:2px}
 .zw-seg{display:none;width:max-content;max-width:100%;margin:6px auto;border:2px solid #d5dce2;border-radius:12px;overflow:hidden;background:#fff}
 .zsb{border:0;background:#fff;min-height:44px;padding:6px 14px;font-weight:800;font-size:15px;cursor:pointer}.zsb+.zsb{border-left:1px solid #d5dce2}
 .zsb[aria-pressed=true]{background:#e3eef8;box-shadow:inset 0 -3px 0 #3d5a78}
@@ -776,7 +777,7 @@ function qbWhy(item,picked,ctx){try{return window.QBWhy?(QBWhy.reason(item,picke
 <p class="footer-note source-note">Practice topics follow the CHEM 3B amino acids and proteins unit. Practice questions and structures are generated for this game; Exam Practice questions come from Final Boss.</p>
 <p class="footer-note source-note">This game collects anonymous practice stats (no names or student IDs) to help plan new lessons.<br><span class="dd-credit" style="display:inline-block;margin-top:6px"><strong>Game design and chemistry by ItsDrDan.</strong><br>I used AI (Claude by Anthropic) to help write the code, the way I hope you'll use it: as a tool, while checking every answer and understanding the chemistry and math behind it.</span></p>
 </div>
-<script src="assets/kit3d.js?v=2"></script>
+<script src="assets/kit3d.js?v=3"></script>
 <script>
 /* ===== Peptide Party engine: data + drawing ===== */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1400,19 +1401,19 @@ function genInteract(){const t=inBag();
    Chemistry calls: the zwitterion task moves only the backbone H+ (as the manual's step says), so for Asp and Lys the side chain
    stays as built; base = every –COOH as –COO⁻ and every amine as –NH₂; acid = every –COOH and every amine as –NH₃⁺.
    Side-chain –OH, –SH and amide –NH₂ keep their H in every form. */
-const ZW_AA=['Gly','Ala','Ser','Val','Leu','Thr','Cys','Met','Asp','Asn','Lys','Phe','Tyr'];
-const ZW_ALIAS={glycine:'Gly',alanine:'Ala',serine:'Ser',valine:'Val',leucine:'Leu',threonine:'Thr',cysteine:'Cys',methionine:'Met','aspartic-acid':'Asp',asparagine:'Asn',lysine:'Lys',phenylalanine:'Phe',tyrosine:'Tyr'};
+const ZW_AA=['R','Gly','Ala','Ser','Val','Leu','Thr','Cys','Met','Asp','Asn','Lys','Phe','Tyr'];
+const ZW_ALIAS={generic:'R','amino-acid':'R',glycine:'Gly',alanine:'Ala',serine:'Ser',valine:'Val',leucine:'Leu',threonine:'Thr',cysteine:'Cys',methionine:'Met','aspartic-acid':'Asp',asparagine:'Asn',lysine:'Lys',phenylalanine:'Phe',tyrosine:'Tyr'};
 const zwKey=s=>{s=String(s||'').trim();const k=ZW_AA.find(x=>x.toLowerCase()===s.toLowerCase());return k||ZW_ALIAS[s.toLowerCase()]||null};
 /* side chains for the drawing (x right, y down, 1 = one bond; the alpha C is at 0,0): e element, p parent (index in this list, -1 = alpha C,
    default the one before), o bond order, n carbons drawn as one condensed label lab, ring = drawn as a skeletal ring corner, cl = ring-closing partner */
 const ZR=(()=>{const R=(e,x,y,p,o,more)=>Object.assign({e,x,y,p,o:o||1},more||{});
  const ring=(top)=>[R('C',0,top,undefined,1,{ring:1}),R('C',.65,top+.375,undefined,2,{ring:1}),R('C',.65,top+1.125,undefined,1,{ring:1}),R('C',0,top+1.5,undefined,2,{ring:1}),R('C',-.65,top+1.125,undefined,1,{ring:1}),R('C',-.65,top+.375,undefined,2,{ring:1,cl:-5})];
- return {Gly:[],Ala:[R('C',0,1)],Ser:[R('C',0,1),R('O',0,1.9)],Cys:[R('C',0,1),R('S',0,1.9)],
+ return {R:[R('R',0,1)],Gly:[],Ala:[R('C',0,1)],Ser:[R('C',0,1),R('O',0,1.9)],Cys:[R('C',0,1),R('S',0,1.9)],
   Val:[R('C',0,1),R('C',.95,1,0),R('C',0,1.9,0)],Leu:[R('C',0,1),R('C',0,1.9),R('C',.95,1.9,1),R('C',0,2.8,1)],Thr:[R('C',0,1),R('O',.95,1,0),R('C',0,1.9,0)],
   Met:[R('C',0,1,-1,1,{n:2,lab:'(CH₂)₂'}),R('S',0,1.9),R('C',0,2.8)],Asp:[R('C',0,1),R('C',0,1.9),R('O',-.8,2.45,1,2),R('O',.8,2.45,1)],
   Asn:[R('C',0,1),R('C',0,1.9),R('O',-.8,2.45,1,2),R('N',.8,2.45,1)],Lys:[R('C',0,1,-1,1,{n:4,lab:'(CH₂)₄'}),R('N',0,1.9)],
   Phe:[R('C',0,1),...ring(1.85)],Tyr:[R('C',0,1),...ring(1.85),R('O',0,4.2,4)]}})();
-const ZW_VAL={C:4,N:3,O:2,S:2};
+const ZW_VAL={C:4,N:3,O:2,S:2,R:1};
 const ZW_SAME=['Your model has not changed yet. Follow the manual’s step above: one H moves.','Your model is still the starting model. Think about what the solution adds or takes away, then change the model.','The model is right. Now set the formal charges: tap each atom that has a formal charge and choose + or −.'];
 /* the uncharged model: graph for the kit (every atom) + nodes for the drawing. Backbone: 0 N, 1 alpha C, 2 carboxyl C, 3 C=O oxygen, 4 –OH oxygen. */
 function zwTemplate(k){const a=[],b=[],nodes=[],an=[];const add=(el,node)=>{a.push({el});an.push(node);return a.length-1};const bond=(i,j,o)=>b.push({i,j,o:o||1});
@@ -1435,8 +1436,8 @@ const zwHOn=(g,i)=>Kit3D.nbrs(g,i).find(x=>g.a[x.k].el==='H');
 /* kit engine: window.Kit3D from assets/kit3d.js, a byte-identical copy of lewisstructures/assets/kit3d.js (tools/check-kit-copy.js fails
    if they differ). The organic kit gives the hole limits; the octet helpers below are this game's chemistry, not kit pieces. */
 const ZKIT=Kit3D.KITS.organic,ZW_VE={H:1,C:4,N:5,O:6,S:6};
-const zwLP=(g,i)=>g.a[i].el==='H'?0:Math.max(0,Math.round((8-2*Kit3D.bsum(g,i))/2));
-const zwFormal=(g,i)=>{const el=g.a[i].el,b=Kit3D.bsum(g,i);return el==='H'?1-b:ZW_VE[el]-2*zwLP(g,i)-b};
+const zwLP=(g,i)=>(g.a[i].el==='H'||g.a[i].el==='R')?0:Math.max(0,Math.round((8-2*Kit3D.bsum(g,i))/2));
+const zwFormal=(g,i)=>{const el=g.a[i].el,b=Kit3D.bsum(g,i);return el==='R'?0:el==='H'?1-b:ZW_VE[el]-2*zwLP(g,i)-b};
 const zwCanTake=(g,i)=>Kit3D.holesLeft(g,i,ZKIT)>0;
 const zwBR=el=>Kit3D.elOf(el).r*1.3; /* ball radius in model units, as Kit3D.svg draws it */
 const zwMirror=G=>{const f=v=>[-v[0],v[1],v[2]];return Object.assign({},G,{P:G.P.map(f),HD:G.HD.map(L=>L.map(f)),LPD:G.LPD.map(L=>L.map(f))})};
@@ -1457,7 +1458,9 @@ const ZW_FORM={zw:'zwitterion',base:'ion in a basic solution (high pH)',acid:'io
 const ZW_STEP={zw:'Remove the H from the –COOH group and place it on the N atom of the –NH₂ group. Then set the charges and give the net charge.',
  base:'Make the ion it forms in a <b>basic</b> solution (high pH). Set the charges and give the net charge.',
  acid:'Make the ion it forms in an <b>acidic</b> solution (low pH). Set the charges and give the net charge.'};
-const zwBallName=(el)=>({C:'black C',H:'white H',O:'red O',N:'blue N',S:'yellow S'}[el]||el)+' ball';
+const zwBallName=(el)=>({C:'black C',H:'white H',O:'red O',N:'blue N',S:'yellow S',R:'pink R'}[el]||el)+' ball';
+/* 'R' is the generic amino acid: a pink R ball stands for the side chain (Kit3D.EL.R) */
+const zwName=k=>k==='R'?'amino acid':nm(k);
 const zwSignTxt=v=>v>0?'+'+v:v<0?'−'+(-v):'0';
 /* net charge as typed: 0, +1, 1, -1, −1, 1+, 2-, ... */
 function zwParseNet(s){s=String(s||'').trim().replace(/[−–—]/g,'-').replace(/\s+/g,'');if(!s)return null;let m=s.match(/^([+-]?)(\d)$/)||s.match(/^(\d)([+-])$/);if(!m)return NaN;
@@ -1487,10 +1490,10 @@ function zwDraw(T,g,ch,o){o=o||{};const N=T.nodes,an=T.an,pos={},items=[],H2=[];
  const txt=[],dots=[],marks=[];
  N.forEach((nd,n)=>{const [x,y]=P(n),t=lab(n);grow(x,y,nd.ring?4:16);if(nd.ring){nd.atoms.forEach(i=>pos[i]=[x,y]);return}
   const i=nd.atoms[0],el=g.a[i].el;nd.atoms.forEach(a=>pos[a]=[x,y]);
-  const col=el==='O'?'#c0392b':el==='N'?'#2e6fb5':el==='S'?'#a8780a':'#2d3f4b';
+  const col=el==='O'?'#c0392b':el==='N'?'#2e6fb5':el==='S'?'#a8780a':el==='R'?'#c0267a':'#2d3f4b';
   if(o.sel===i||(o.hl&&o.hl.has(i)))marks.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(19,half(n)[0]+6)}" fill="${o.sel===i?'#fde68a':'none'}" stroke="${o.sel===i?'#f59e0b':'#2563eb'}" stroke-width="3"${o.sel===i?'':' stroke-dasharray="5 3"'}/>`);
   txt.push(`<text x="${x.toFixed(1)}" y="${(y+8).toFixed(1)}" text-anchor="middle" font-size="24" font-weight="800" fill="${col}">${esc(t)}</text>`);
-  if(el==='C')return;
+  if(el==='C'||el==='R')return;
   const hs=Kit3D.nbrs(g,i).filter(z=>g.a[z.k].el==='H').map(z=>z.k),lp=zwLP(g,i);
   const hA=zwSlots(dirs[n],hs.length),lA=zwSlots([...dirs[n],...hA],lp);
   hs.forEach((h,m)=>{const a=hA[m],hx=x+Math.cos(a)*ZU*.74,hy=y+Math.sin(a)*ZU*.74;pos[h]=[hx,hy];grow(hx,hy,16);
@@ -1512,7 +1515,7 @@ function zwQ(k,form,o){o=o||{};const T=zwTemplate(k),from=o.from||(form==='zw'?'
  if(SK){try{const sv=JSON.parse(sessionStorage.getItem(SK)||'null');if(sv&&sv.g&&Array.isArray(sv.g.a)){Object.assign(st,{g:sv.g,ch:sv.ch||{},net:sv.net||'',tries:sv.tries||0,view:sv.view||'kit',V:sv.V||null,done:!!sv.done,assisted:!!sv.assisted})}}catch(e){}}
  const restored=st.done;
  const save=()=>{if(!SK)return;try{sessionStorage.setItem(SK,JSON.stringify({g:st.g,ch:st.ch,net:st.net,tries:st.tries,view:st.view,V:st.V,done:st.done,assisted:st.assisted}))}catch(e){}};
- const name=nm(k),Name=name[0].toUpperCase()+name.slice(1),label=`${Name}: ${ZW_FORM[form]}`;
+ const name=zwName(k),Name=name[0].toUpperCase()+name.slice(1),label=`${Name}: ${ZW_FORM[form]}`;
  let area=null,geo=null,geoKey='';
  const SW=360,SH=262;
  const getGeo=()=>{const key=JSON.stringify(st.g.b);if(key===geoKey&&geo)return geo;geoKey=key;return geo=zwLayout(st.g,T)};
@@ -1531,7 +1534,7 @@ function zwQ(k,form,o){o=o||{};const T=zwTemplate(k),from=o.from||(form==='zw'?'
  function takeH(h){const p=parentOf(h);push();zwRemoveH(st.g,h);st.sel=null;st.hl=null;say(`Took the H off the ${zwBallName(st.g.a[p].el)} as H⁺.`)}
  function setCh(i,v){push();if(v)st.ch[i]=v;else delete st.ch[i];say(v?`Set a ${v>0?'+':'−'} charge on the ${zwBallName(st.g.a[i].el)}.`:`No charge on the ${zwBallName(st.g.a[i].el)}.`)}
  /* rendering */
- const aria=i=>{const x=st.g.a[i],nb=Kit3D.nbrs(st.g,i);if(x.el==='H'){const p=parentOf(i);return `White H ball on the ${zwBallName(st.g.a[p].el)}`+(st.sel===i?', selected':'')}
+ const aria=i=>{const x=st.g.a[i],nb=Kit3D.nbrs(st.g,i);if(x.el==='R')return 'Pink R ball: the side chain (R group)'+(st.sel===i?', selected':'');if(x.el==='H'){const p=parentOf(i);return `White H ball on the ${zwBallName(st.g.a[p].el)}`+(st.sel===i?', selected':'')}
   const h=nb.filter(z=>isH(z.k)).length,c=st.ch[i]||0;return `${zwBallName(x.el)} (${Kit3D.elOf(x.el).name.toLowerCase()}): ${nb.length} bond${nb.length>1?'s':''}, ${h} H`+(c?`, charge you set ${c>0?'+':'−'}`:'')+(st.sel===i?', selected':'')};
  function kitHTML(){const G=getGeo(),Pj=Kit3D.project(G,st.V,SW,SH),rank=Pj.map((_,i)=>i).sort((a,b)=>Pj[a].z-Pj[b].z),zi=[];rank.forEach((i,r)=>zi[i]=2+r);
   /* the student's charge marks ride on the atoms as q (Kit3D.svg draws a +/− tag); hl atoms get the dashed outline (mark) */
@@ -1546,6 +1549,7 @@ function zwQ(k,form,o){o=o||{};const T=zwTemplate(k),from=o.from||(form==='zw'?'
   if(s==null)return `<p class="zw-tip">Tap a white H ball to move it or take it off as H⁺. Tap an N or O ball to add H⁺ or set its charge.</p>`;
   const x=st.g.a[s];if(!x)return '';
   if(x.el==='H'){const p=parentOf(s);return `<p class="zw-tip"><b>H on the ${zwBallName(st.g.a[p].el)}.</b> Tap another ball to move it there${matchMedia('(pointer:fine)').matches?' (or drag it)':''}, or:</p><div class="zw-acts"><button type="button" class="ibtn" data-zact="take">Take it off as H⁺</button><button type="button" class="ibtn ghost" data-zact="none">Cancel</button></div>`}
+  if(x.el==='R')return `<p class="zw-tip"><b>${zwBallName('R')}.</b> R stands for the side chain (R group), the part that is different in each amino acid. It does not gain or lose H⁺ here. Tap an H, N or O ball.</p>`;
   if(x.el==='C')return `<p class="zw-tip"><b>${zwBallName('C')}.</b> Carbon keeps its 4 bonds and no charge in these models. Tap an H, N or O ball.</p>`;
   const nb=Kit3D.nbrs(st.g,s).length,lp=zwLP(st.g,s),c=st.ch[s]||0;
   return `<p class="zw-tip"><b>${zwBallName(x.el)}:</b> ${nb} bond${nb>1?'s':''}, ${lp} lone pair${lp===1?'':'s'}.</p><div class="zw-acts"><button type="button" class="ibtn" data-zact="add">Add H⁺</button><span class="zw-chg" role="group" aria-label="Formal charge on this atom"><span class="zw-chl">Charge</span>${[-1,0,1].map(v=>`<button type="button" class="zcb" data-zch="${v}" aria-pressed="${c===v}">${v<0?'−':v>0?'+':'0'}</button>`).join('')}</span></div>`}
@@ -1561,7 +1565,7 @@ function zwQ(k,form,o){o=o||{};const T=zwTemplate(k),from=o.from||(form==='zw'?'
   if(s!=null&&isH(s)&&i!==s&&!isH(i)){moveH(s,i);render();return}
   st.sel=s===i?null:i;render()}
  function mount(a){area=a;const zx=from==='zw'&&form!=='zw'?`<p class="zw-from">You start from the ${name} zwitterion.</p>`:'';
-  a.innerHTML=P(`<b>${Name}</b>: make the <b>${ZW_FORM[form]}</b>.`)+`<p class="zw-step">📋 ${ZW_STEP[form]}</p>`+zx+
+  a.innerHTML=P(`<b>${Name}</b>: make the <b>${ZW_FORM[form]}</b>.`)+`<p class="zw-step">📋 ${ZW_STEP[form]}</p>`+zx+(k==='R'?`<p class="zw-from"><span class="zw-r" aria-hidden="true">R</span> The pink <b>R</b> ball is the side chain (R group). It is different in each amino acid and stays the same in this lab.</p>`:'')+
    `<div class="zw"><div class="zw-seg" role="group" aria-label="View"><button type="button" class="zsb" data-zview="kit">🧪 Model kit</button><button type="button" class="zsb" data-zview="draw">✏️ Drawing</button></div>`+
    `<div class="zw-views"><div class="zw-kit"><div class="zw-holder"></div><div class="zw-ctl"><button type="button" class="zt" data-ztool="l" aria-label="Turn the model left" title="Turn left">↺</button><button type="button" class="zt" data-ztool="r" aria-label="Turn the model right" title="Turn right">↻</button><button type="button" class="zt" data-ztool="t" aria-label="Tilt the model" title="Tilt">⤓</button><button type="button" class="zt" data-ztool="undo">↶ Undo</button><button type="button" class="zt" data-ztool="reset">Start over</button></div></div>`+
    `<div class="zw-draw"><div class="zw-holder"></div></div></div>`+
@@ -1642,7 +1646,7 @@ function zwQ(k,form,o){o=o||{};const T=zwTemplate(k),from=o.from||(form==='zw'?'
    if(chargeMsg(false))return 'Formal charge = valence electrons − lone-pair electrons − bonds. N has 5 valence electrons, O has 6. The drawing shows each lone pair as two dots.';
    return 'Net charge = the sum of the formal charges you set.'},
   get why(){const T2=target,c=[];for(let i=0;i<T.heavy;i++){const f=zwFormal(T2,i);if(f){const el=T2.a[i].el,nb=Kit3D.nbrs(T2,i).length,lp=zwLP(T2,i);c.push(`${el} with ${nb} bond${nb>1?'s':''} and ${lp} lone pair${lp===1?'':'s'}: ${ZW_VE[el]} − ${2*lp} − ${nb} = <b>${f>0?'+1':'−1'}</b>`)}}
-   const lead=form==='zw'?`The –COOH gave its H⁺ to the N of the –NH₂, so ${name} becomes –NH₃⁺ and –COO⁻.`:form==='base'?`In base, OH⁻ removes H⁺: the amino group is –NH₂ and the carboxyl group is –COO⁻${T.sideOH>=0?' (the side-chain –COOH too)':''}.`:`In acid, H⁺ adds: the amino group is –NH₃⁺${T.sideN>=0?' (the side-chain amine too)':''} and the carboxyl group is –COOH.`;
+   const lead=form==='zw'?`The –COOH gave its H⁺ to the N of the –NH₂, so ${k==='R'?'the amino acid':name} becomes –NH₃⁺ and –COO⁻.`:form==='base'?`In base, OH⁻ removes H⁺: the amino group is –NH₂ and the carboxyl group is –COO⁻${T.sideOH>=0?' (the side-chain –COOH too)':''}.`:`In acid, H⁺ adds: the amino group is –NH₃⁺${T.sideN>=0?' (the side-chain amine too)':''} and the carboxyl group is –COOH.`;
    return `${lead} Formal charges: ${c.join('; ')}. Net charge <b>${zwSignTxt(want)}</b>.`+(o.embed?'<br><b>Model done.</b> Go back to the lab page for the next step.':'')}};
  return q}
 const ZWDRAG={d:null};
@@ -1650,10 +1654,10 @@ addEventListener('pointermove',e=>{const d=ZWDRAG.d;if(!d||e.pointerId!==d.id)re
  if(d.ghost){d.ghost.style.left=e.clientX+'px';d.ghost.style.top=e.clientY+'px'}});
 addEventListener('pointerup',e=>{const d=ZWDRAG.d;if(!d||e.pointerId!==d.id)return;ZWDRAG.d=null;if(d.ghost)d.ghost.remove();if(!d.moved)d.tap();else if(d.drag)d.drop(e.clientX,e.clientY)});
 addEventListener('pointercancel',()=>{const d=ZWDRAG.d;if(d&&d.ghost)d.ghost.remove();ZWDRAG.d=null});
-/* practice order: glycine zwitterion first, then a mix */
+/* practice order: the generic amino acid (pink R ball) zwitterion first, then a mix */
 let zwFirst=true;const zwBag=bag(ZW_AA.flatMap(k=>['zw','base','acid'].map(f=>k+'|'+f)));
-let zwUrl=null;try{const p=new URLSearchParams(location.search);if(p.get('mode')==='zw'){const k=zwKey(p.get('aa'));const f=['zw','base','acid'].includes(p.get('form'))?p.get('form'):null;if(k||f)zwUrl={k:k||'Gly',f:f||'zw',from:['unch','zw'].includes(p.get('from'))?p.get('from'):null,embed:p.get('embed')==='1'}}}catch(e){}
-function genZW(){let k,f,from=null,emb=false;if(zwUrl&&zwFirst){k=zwUrl.k;f=zwUrl.f;from=zwUrl.from;emb=zwUrl.embed}else if(zwFirst){k='Gly';f='zw'}else{[k,f]=zwBag().split('|')}zwFirst=false;ddKind='zw.'+k.toLowerCase()+'-'+f;
+let zwUrl=null;try{const p=new URLSearchParams(location.search);if(p.get('mode')==='zw'){const k=zwKey(p.get('aa'));const f=['zw','base','acid'].includes(p.get('form'))?p.get('form'):null;if(k||f)zwUrl={k:k||'R',f:f||'zw',from:['unch','zw'].includes(p.get('from'))?p.get('from'):null,embed:p.get('embed')==='1'}}}catch(e){}
+function genZW(){let k,f,from=null,emb=false;if(zwUrl&&zwFirst){k=zwUrl.k;f=zwUrl.f;from=zwUrl.from;emb=zwUrl.embed}else if(zwFirst){k='R';f='zw'}else{[k,f]=zwBag().split('|')}zwFirst=false;ddKind='zw.'+k.toLowerCase()+'-'+f;
  if(!emb)return zwQ(k,f,{from});const id=k.toLowerCase()+'-'+f;return zwQ(k,f,{from,embed:true,saveKey:'amino-zw-embed-'+id+(from?'-'+from:''),onDone:r=>zwPost({done:true,assisted:r.assisted,charge:r.charge})})}
 /* ===== Peptide lab embed (2026-12-03): CHEM 3B Exp 12 Part A, the class peptide =====
    ?embed=1&mode=build&seq=<3-letter codes joined by ->&task=join|cut

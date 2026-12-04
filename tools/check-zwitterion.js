@@ -2,9 +2,9 @@
 /* Zwitterion & pH mode + lab embed checks (2026-12-02, round D).
    From github/:  NODE_PATH=node_modules ~/.local/node/bin/node aminoacids/tools/check-zwitterion.js
    (run-checks.js runs it from aminoacids/ with the same NODE_PATH). Needs Playwright; itsdrdan.github.io and YouTube are blocked.
-   1. Chemistry: every model (13 amino acids x uncharged/zw/base/acid) has the right formula, full octets, and the right formal and net charges.
+   1. Chemistry: every model (the generic R amino acid + 13 amino acids x uncharged/zw/base/acid) has the right formula, full octets, and the right formal and net charges.
    2. Kit: ideal VSEPR angles at the alpha C, flat rings, the L amino acid, no balls inside each other, kit colors.
-   3. Play: glycine first; moving H+ by taps; kit limits; incomplete steps do not count as tries; Show Answer only after 3 tries;
+   3. Play: the generic amino acid (pink R ball) first; moving H+ by taps; kit limits; incomplete steps do not count as tries; Show Answer only after 3 tries;
       prompts, hints and wrong-answer feedback never show the product (–NH3+, –COO−) or its net charge.
    4. Embed: ?embed=1&mode=zw&aa=…&form=… posts ready, height and done {id, assisted, charge}; keeps the task across a reload;
       fits 375 px with no side scrolling and 44 px targets; the menu, hero and score are hidden.
@@ -24,7 +24,7 @@ srv.listen(0, async () => { const port = srv.address().port, base = `http://loca
   try {
     /* 1 + 2: chemistry and kit geometry */
     let p = await page('?mode=zw');
-    const R = await p.evaluate(() => { const FORM = {Gly: 'C2H5NO2', Ala: 'C3H7NO2', Ser: 'C3H7NO3', Val: 'C5H11NO2', Leu: 'C6H13NO2', Thr: 'C4H9NO3', Cys: 'C3H7NO2S', Met: 'C5H11NO2S',
+    const R = await p.evaluate(() => { const FORM = {R: 'C2H4NO2', Gly: 'C2H5NO2', Ala: 'C3H7NO2', Ser: 'C3H7NO3', Val: 'C5H11NO2', Leu: 'C6H13NO2', Thr: 'C4H9NO3', Cys: 'C3H7NO2S', Met: 'C5H11NO2S',
         Asp: 'C4H7NO4', Asn: 'C4H8N2O3', Lys: 'C6H14N2O2', Phe: 'C9H11NO2', Tyr: 'C9H11NO3'};
       const NET = {zw: 0, base: -1, acid: 1}, out = [];
       const V = {sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len: a => Math.hypot(a[0], a[1], a[2])};
@@ -39,7 +39,7 @@ srv.listen(0, async () => { const port = srv.address().port, base = `http://loca
       ZW_AA.forEach(k => { const T = zwTemplate(k);
         if (formula(T.g) !== FORM[k]) out.push(`${k} formula ${formula(T.g)} (want ${FORM[k]})`);
         ['unch', 'zw', 'base', 'acid'].forEach(f => { const g = f === 'unch' ? zwG(T.g) : zwForm(T, f);
-          g.a.forEach((x, i) => { if ((x.el === 'C' && Kit3D.bsum(g, i) !== 4) || (x.el !== 'H' && Kit3D.bsum(g, i) > 4) || (x.el !== 'H' && 2 * Kit3D.bsum(g, i) + 2 * zwLP(g, i) !== 8)) out.push(`${k} ${f}: atom ${i} ${x.el} breaks the octet`); if (x.el === 'H' && Kit3D.bsum(g, i) !== 1) out.push(`${k} ${f}: loose H`); });
+          g.a.forEach((x, i) => { if ((x.el === 'C' && Kit3D.bsum(g, i) !== 4) || (x.el !== 'H' && Kit3D.bsum(g, i) > 4) || (x.el !== 'H' && x.el !== 'R' && 2 * Kit3D.bsum(g, i) + 2 * zwLP(g, i) !== 8)) out.push(`${k} ${f}: atom ${i} ${x.el} breaks the octet`); if (x.el === 'H' && Kit3D.bsum(g, i) !== 1) out.push(`${k} ${f}: loose H`); });
           let want = f === 'unch' ? 0 : NET[f]; if (k === 'Asp' && f === 'base') want = -2; if (k === 'Lys' && f === 'acid') want = 2;
           if (zwNet(g) !== want) out.push(`${k} ${f}: net ${zwNet(g)} (want ${want})`);
           /* kit geometry */
@@ -55,10 +55,12 @@ srv.listen(0, async () => { const port = srv.address().port, base = `http://loca
       });
       const E = Kit3D.EL; if (!(E.C.color === 'black' && E.H.color === 'white' && E.O.color === 'red' && E.N.color === 'blue')) out.push('kit colors changed');
       return out; });
-    R.forEach(m => ok(false, m)); console.log(`chemistry + kit: 13 amino acids x 4 forms checked${R.length ? ', ' + R.length + ' problems' : ''}`);
+    R.forEach(m => ok(false, m)); console.log(`chemistry + kit: 14 models (R + 13 amino acids) x 4 forms checked${R.length ? ', ' + R.length + ' problems' : ''}`);
 
     /* 3: play */
-    ok(/Glycine/.test(await p.textContent('#questionArea .prompt')), 'the first task is not glycine');
+    ok(/^Amino acid/.test(await p.textContent('#questionArea .prompt')), 'the first task is not the generic amino acid');
+    ok(await p.evaluate(() => { const T = zwTemplate('R'); return T.g.a[5].el === 'R' && Kit3D.nbrs(T.g, 5).length === 1 && Kit3D.holesLeft(T.g, 5, ZKIT) === 0 && zwFormal(T.g, 5) === 0 && zwLP(T.g, 5) === 0; }), 'the R ball is not a one-hole, no-charge side chain');
+    await tapA(p, p, '.zw-kit [data-za="5"]'); ok(/side chain/.test(await p.textContent('.zw-bar')), 'tapping the R ball does not explain the side chain'); await tapA(p, p, '.zw-kit [data-za="5"]');
     ok(await p.$eval('#showBtn', x => x.hidden), 'Show Answer visible before any try');
     const giveaway = /NH₃⁺|COO⁻|net charge (is )?[+−-]?\d/i;
     const texts = [await p.textContent('#questionArea')];
@@ -77,7 +79,7 @@ srv.listen(0, async () => { const port = srv.address().port, base = `http://loca
     await p.click('#checkBtn'); ok(/set the formal charges/.test(await p.textContent('#feedback')), 'charges step message missing');
     await tapA(p, p, '.zw-draw [data-za="0"]'); await p.click('.zw-bar [data-zch="1"]');
     await tapA(p, p, '.zw-kit [data-za="4"]'); await p.click('.zw-bar [data-zch="-1"]'); await p.fill('.zw-net input', '0'); await p.click('#checkBtn');
-    ok(/Correct/.test(await p.textContent('#feedback')), 'solving glycine by taps failed: ' + (await p.textContent('#feedback')).slice(0, 100));
+    ok(/Correct/.test(await p.textContent('#feedback')), 'solving the generic amino acid by taps failed: ' + (await p.textContent('#feedback')).slice(0, 100));
     /* other modes still work, 9 modes on the menu (Nucleic Acid Bench added 2026-12-03) */
     ok((await p.$$('#modeGrid .mode-btn')).length === 9, 'menu does not have 9 modes');
     for (const m of ['aa', 'build', 'codon', 'name', 'levels', 'interact', 'zw', 'na', 'exam', 'aa']){ await p.click(`[data-mode="${m}"]`); await p.waitForTimeout(80); if (m !== 'exam') for (let i = 0; i < 6; i++){ await p.click('#nextBtn'); } }
