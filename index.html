@@ -738,6 +738,7 @@ window.FBX={version:FBX_VERSION,mount:fbxMount,qHTML,optHTML,molSVG,figBlock,str
 <!--FBX:END-->
 <!-- Canvas: grow the iframe to fit the game (no inner scrollbar). Idea: Rob Gilley -->
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/questionbank/whys.js" defer></script>
 <script>
@@ -1928,7 +1929,7 @@ function check(){if(state.done||!state.q)return;const q=state.q;
  const r=q.checkI();if(r.ok===null){fb('bad','👆 '+r.msg);return}if(!r.ok){wrong(r.msg);return}finish()}
 function hint(){if(state.done||!state.q)return;$('hintBox').innerHTML='💡 '+state.q.hint;$('hintBox').className='hintbox show'}
 function show(){if(state.done||!state.q)return;state.revealed=true;if(state.q.kind==='mc')state.selected=state.q.answer;else state.q.revealI();finish()}
-function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches||new URLSearchParams(location.search).get('embed')==='1')return;const box=$('celebrate'),cols=['#ff7d73','#70b7e8','#8fd8c8','#f7c968','#b9a3e6','#f2a8c4'];for(let i=0;i<55;i++){const p=document.createElement('i');p.className='confetti';p.style.left=Math.random()*100+'vw';p.style.top='-20px';p.style.background=cols[i%6];p.style.animationDelay=Math.random()*.5+'s';box.appendChild(p);setTimeout(()=>p.remove(),3600)}}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches||new URLSearchParams(location.search).get('embed')==='1')return;if(window.ddParty&&ddParty.celebrate())return;/* shared celebrations (games/brand/party.v1.js) */const box=$('celebrate'),cols=['#ff7d73','#70b7e8','#8fd8c8','#f7c968','#b9a3e6','#f2a8c4'];for(let i=0;i<55;i++){const p=document.createElement('i');p.className='confetti';p.style.left=Math.random()*100+'vw';p.style.top='-20px';p.style.background=cols[i%6];p.style.animationDelay=Math.random()*.5+'s';box.appendChild(p);setTimeout(()=>p.remove(),3600)}}
 
 /* ===== Reference ===== */
 function renderRef(){const rows=['np','pn','ac','ba'].map(c=>`<tr class="clsrow"><th colspan="4" style="background:${CLSCOL[c]}">${CLS[c]}${c==='np'?' (hydrophobic)':c==='pn'?' (hydrophilic, no charge)':c==='ac'?' (− at pH 7.4)':' (+ at pH 7.4)'}</th></tr>`+AAK.filter(k=>AA[k].cls===c).map(k=>`<tr><td><b>${nm(k)}</b>${AA[k].ess?' <span class="ess" title="essential">E</span>':''}</td><td>${k}</td><td>${AA[k].one}</td><td>${esc(FEAT[k].replace(/^R = /,''))}</td></tr>`).join('')).join('');
