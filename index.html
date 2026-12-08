@@ -104,7 +104,7 @@ details.directions .tip{margin:8px 18px 16px;background:#fff6d6;border-radius:12
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .celebrate{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}
 .confetti{position:absolute;width:10px;height:14px;border-radius:2px;animation:fall 3s linear forwards}
-@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@keyframes fall{to{transform:translateY(calc(var(--ddVh,1vh)*105)) rotate(720deg)}}
 .source-note{margin-top:16px}
 @media(max-width:1000px){.main{grid-template-columns:1fr;grid-template-areas:"card" "side" "ref" "vid"}.mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){
