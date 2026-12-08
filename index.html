@@ -1888,7 +1888,7 @@ function nextQ(){if(state.mode==='exam'){examEnter();return}let q;ddKind='';try{
  if(q.kind==='mc'){const grid=`<div class="options cols${q.cols||2}${q.struct?' struct-opts':''}" role="group" aria-label="Answer choices">${q.options.map((o,i)=>`<button type="button" class="option" data-key="${esc(o.key)}" aria-pressed="false"><span class="opt-letter">${'ABCD'[i]}</span><span class="opt-body">${o.html}</span></button>`).join('')}</div>`;
   area.innerHTML=q.html+grid;
   area.querySelectorAll('.option').forEach(b=>b.onclick=()=>{if(state.done)return;state.selected=b.dataset.key;area.querySelectorAll('.option').forEach(x=>{const on=x===b;x.classList.toggle('selected',on);x.classList.remove('wrong');x.setAttribute('aria-pressed',on?'true':'false')})})}
- else{area.innerHTML='';q.mount(area,{check})}
+ else{area.innerHTML='';q.mount(area,{check:checkShow})}
  area.querySelectorAll('details.chartbox').forEach(d=>{d.open=chartOpen;d.addEventListener('toggle',()=>{chartOpen=d.open;try{localStorage.setItem('itsdrdan-amino-chart',d.open?'1':'0')}catch{}})});
  ['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=false);$('showBtn').hidden=!!q.showAfter&&!(q.tries>=q.showAfter);$('progressLabel').textContent=`${MODES.find(m=>m.id===state.mode).short}`;updateStats()}
 /* ===== Exam Practice: Final Boss questions via the shared FBX module ===== */
@@ -1907,7 +1907,7 @@ function finish(){ddLog(!state.revealed);state.done=true;['checkBtn','hintBtn','
  if(q.kind==='mc')$('questionArea').querySelectorAll('.option').forEach(b=>{b.disabled=true;if(b.dataset.key===q.answer)b.classList.add('right')});else if(q.lock)q.lock();
  if(state.revealed){state.assisted++;state.streak=0;mascot('thinking');fb('good','👀 <b>Why it’s right:</b> '+q.why+'<br><small>Assisted: this question earns no point. Try the next one on your own.</small>'+whyAllP(q));awardXP(true)}
  else{state.correct++;state.streak++;confetti();fb('good','✅ <b>Correct!</b> <b>Why it’s right:</b> '+q.why+whyAllP(q));awardXP(false);mascot(state.streak>=3?'wow':'happy')}updateStats();
- const f=$('feedback'),r=f.getBoundingClientRect();if(r.bottom>innerHeight&&f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'nearest'})}
+ if(window.ddView)return;const f=$('feedback'),r=f.getBoundingClientRect();if(r.bottom>innerHeight&&f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function ddLog(ok){try{const q=state.q;if(!q||q.ddLogged||!window.ddTrack)return;q.ddLogged=1;const m=MODES.find(x=>x.id===state.mode);ddTrack({game:'aminoacids',course:'3B',mode:'Practice',topic:m?m.title:state.mode,correct:!!ok,item:q.ddItem||state.mode,pick:ok?0:(state.revealed?3:1),key:0,ver:'out1'});}catch(e){}}
 /* wrong-choice reason for the current question, from the shared question bank */
 function qbWhyQ(q,k){try{const sk={aa:'amino-acids',build:'condense-hydrolyze',codon:'codons',name:'name-peptides',levels:'protein-structure',interact:'r-group-interactions'}[q.mode||state.mode];if(!sk||!q.options)return '';const t=o=>o.html,o=q.options,a=o.find(x=>x.key===q.answer),p=o.find(x=>x.key===k);if(!a||!p)return '';return qbWhy({skill:'aminoacids.'+sk,prompt:q.html,choices:o.map(t),answer:t(a),explain:q.why||''},t(p),{AA:typeof AA!=='undefined'?AA:undefined})}catch(e){return ''}}
@@ -1950,7 +1950,15 @@ function initVideos(){$('vidList').innerHTML=VIDS.map(v=>`<button type="button" 
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ui))}catch{}};
  [['howTo',false],['refDetails',false],['journey',false],['videoDetails',false]].forEach(([id,def])=>{const el=$(id);const st=ui[id];el.open=st!==undefined?st:(def==='desk'?!phone():def);el.addEventListener('toggle',()=>{ui[id]=el.open;save()})});
 })();
-$('checkBtn').onclick=check;$('hintBtn').onclick=hint;$('showBtn').onclick=show;$('nextBtn').onclick=nextQ;
+/* Check shows the feedback without pushing the question off the top; Next puts the new question at the top of the screen
+   (ddView: embed.js, also inside Canvas, where the old "is it below innerHeight?" test never fired) */
+function revealFb(){if(window.ddView&&$('feedback').innerHTML)ddView.reveal($('feedback'),{keep:$('questionArea')})}
+function checkShow(){check();revealFb()}
+$('checkBtn').onclick=checkShow;$('hintBtn').onclick=hint;$('showBtn').onclick=()=>{show();revealFb()};$('nextBtn').onclick=()=>{nextQ();if(window.ddView&&state.mode!=='exam')ddView.toQuestion($('practice'))};
+/* Exam Practice (the generated FBX block, not edited here): same moves after its own Check and New Question */
+$('practice').addEventListener('click',e=>{  // on the parent, so it runs after FBX's own click handler on #fbxHost
+ if(!window.ddView)return;const h=$('fbxHost'),card=h.querySelector('.fbx-card');if(!card)return;
+ if(e.target.closest('.fbx-next'))ddView.toQuestion(card);else if(e.target.closest('.fbx-check'))ddView.reveal(h.querySelector('.fbx-fb'),{keep:h.querySelector('.fbx-q')})});
 {const rb=$('journeyReset');let armed=0;rb.onclick=()=>{if(!armed){armed=setTimeout(()=>{armed=0;rb.textContent='Reset progress'},4000);rb.textContent='Tap again to confirm reset';return}clearTimeout(armed);armed=0;rb.textContent='Reset progress';journey=jBlank();jSave();renderJourney()}}
 /* ?view=lab: compact view for a textbook box. Shows only the demo (and whatever it needs) plus a link to the full game,
    so the box can stay short on a phone and the student can still scroll the textbook page around it (2026-11-14). */
