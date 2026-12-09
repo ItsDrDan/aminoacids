@@ -742,11 +742,18 @@ window.FBX={version:FBX_VERSION,mount:fbxMount,qHTML,optHTML,molSVG,figBlock,str
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/mathfmt.v1.js"></script><!-- shared OpenStax-style equations (ddMath): display only -->
 <script src="https://itsdrdan.github.io/questionbank/whys.js" defer></script>
 <script>
 /* Per-choice "why" feedback from the shared question bank (itsdrdan.github.io/questionbank/whys.js).
    qbWhy(item, picked, ctx) returns a short reason the picked wrong choice is wrong, or '' if it can't tell (or is offline). */
 function qbWhy(item,picked,ctx){try{return window.QBWhy?(QBWhy.reason(item,picked,ctx)||''):''}catch(e){return ''}}
+/* OpenStax-style equations (games/brand/mathfmt.v1.js, display only: answers and grading never read this).
+   MD = "why" text and reasons: formal-charge sums (5 − 0 − 4 = +1), peptide counts (3 × 2 × 1 = 6) and molar masses become centered lines.
+   MT = prompts, choices, hints. No italic variables here. chem:false because codon changes (GCU → GCC) are not chemical equations.
+   If the centered layout would drop a character, the text stays inline. */
+if(window.ddMath)ddMath.config({vars:[],chem:false});
+const MD=h=>{if(!window.ddMath||!h)return h;const o=ddMath.disp(h);return ddMath.verify(h,o).length?ddMath.ts(h):o},MT=h=>window.ddMath?ddMath.ts(h):h;
 </script>
 </head>
 <body>
@@ -1888,8 +1895,8 @@ let chartOpen=(()=>{try{const v=localStorage.getItem('itsdrdan-amino-chart');ret
 function nextQ(){if(state.mode==='exam'){examEnter();return}let q;ddKind='';try{q=GEN[state.mode]()}catch(e){console.error(e);ddKind='';q=GEN[state.mode]()}try{q.ddItem=state.mode+'.'+(ddKind||'q')}catch(e){}mascot('normal');state.q=q;state.wrongPicks=[];state.selected=null;state.done=false;state.revealed=false;$('hintBox').className='hintbox';$('hintBox').textContent='';fb('','');
  $('modeTitle').innerHTML='<span class="mode-tag">Mode</span>'+esc(MODES.find(m=>m.id===state.mode).title);$('practice').dataset.mode=state.mode;
  const area=$('questionArea');
- if(q.kind==='mc'){const grid=`<div class="options cols${q.cols||2}${q.struct?' struct-opts':''}" role="group" aria-label="Answer choices">${q.options.map((o,i)=>`<button type="button" class="option" data-key="${esc(o.key)}" aria-pressed="false"><span class="opt-letter">${'ABCD'[i]}</span><span class="opt-body">${o.html}</span></button>`).join('')}</div>`;
-  area.innerHTML=q.html+grid;
+ if(q.kind==='mc'){const grid=`<div class="options cols${q.cols||2}${q.struct?' struct-opts':''}" role="group" aria-label="Answer choices">${q.options.map((o,i)=>`<button type="button" class="option" data-key="${esc(o.key)}" aria-pressed="false"><span class="opt-letter">${'ABCD'[i]}</span><span class="opt-body">${MT(o.html)}</span></button>`).join('')}</div>`;
+  area.innerHTML=MT(q.html)+grid;
   area.querySelectorAll('.option').forEach(b=>b.onclick=()=>{if(state.done)return;state.selected=b.dataset.key;area.querySelectorAll('.option').forEach(x=>{const on=x===b;x.classList.toggle('selected',on);x.classList.remove('wrong');x.setAttribute('aria-pressed',on?'true':'false')})})}
  else{area.innerHTML='';q.mount(area,{check:checkShow})}
  area.querySelectorAll('details.chartbox').forEach(d=>{d.open=chartOpen;d.addEventListener('toggle',()=>{chartOpen=d.open;try{localStorage.setItem('itsdrdan-amino-chart',d.open?'1':'0')}catch{}})});
@@ -1899,6 +1906,8 @@ let FBXI=null;
 function examEnter(){state.q=null;state.done=true;mascot('normal');$('modeTitle').innerHTML='<span class="mode-tag">Mode</span>Exam Practice';$('practice').dataset.mode='exam';
  if(FBXI)return;if(!window.FBX){$('fbxHost').textContent='Exam Practice could not load. Try reloading the page.';return}
  let d={items:[],topics:[]};try{d=JSON.parse($('fbxItems').textContent)}catch(e){console.error(e)}
+ /* centered equations in the explanation (w) and wrong-choice reasons (y) only: q and c feed the question fingerprint, so they stay as they are */
+ d.items.forEach(it=>{it.w=MD(it.w);if(it.y)it.y=it.y.map(MD)});
  FBXI=FBX.mount($('fbxHost'),d.items,{topics:d.topics,storageKey:'itsdrdan-amino-exam-v1',onAnswer:examAnswer})}
 function examAnswer(item,correct,info){
  try{if(window.ddTrack)ddTrack({game:'aminoacids',course:'3B',mode:'Exam Practice',topic:info.topic,correct:!!correct,...((info&&!info.review&&item)?{item:item.id,pick:info.pick,key:0,ver:info.ver}:{})})}catch(e){}
@@ -1908,13 +1917,13 @@ function examAnswer(item,correct,info){
 function updateStats(){$('correct').textContent=state.correct;$('streak').textContent=state.streak;$('assisted').textContent=state.assisted}
 function finish(){ddLog(!state.revealed);state.done=true;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=true);const q=state.q;
  if(q.kind==='mc')$('questionArea').querySelectorAll('.option').forEach(b=>{b.disabled=true;if(b.dataset.key===q.answer)b.classList.add('right')});else if(q.lock)q.lock();
- if(state.revealed){state.assisted++;state.streak=0;mascot('thinking');fb('good','👀 <b>Why it’s right:</b> '+q.why+'<br><small>Assisted: this question earns no point. Try the next one on your own.</small>'+whyAllP(q));awardXP(true)}
- else{state.correct++;state.streak++;confetti();fb('good','✅ <b>Correct!</b> <b>Why it’s right:</b> '+q.why+whyAllP(q));awardXP(false);mascot(state.streak>=3?'wow':'happy')}updateStats();
+ if(state.revealed){state.assisted++;state.streak=0;mascot('thinking');fb('good','👀 <b>Why it’s right:</b> '+MD(q.why)+'<br><small>Assisted: this question earns no point. Try the next one on your own.</small>'+whyAllP(q));awardXP(true)}
+ else{state.correct++;state.streak++;confetti();fb('good','✅ <b>Correct!</b> <b>Why it’s right:</b> '+MD(q.why)+whyAllP(q));awardXP(false);mascot(state.streak>=3?'wow':'happy')}updateStats();
  if(window.ddView)return;const f=$('feedback'),r=f.getBoundingClientRect();if(r.bottom>innerHeight&&f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function ddLog(ok){try{const q=state.q;if(!q||q.ddLogged||!window.ddTrack)return;q.ddLogged=1;const m=MODES.find(x=>x.id===state.mode);ddTrack({game:'aminoacids',course:'3B',mode:'Practice',topic:m?m.title:state.mode,correct:!!ok,item:q.ddItem||state.mode,pick:ok?0:(state.revealed?3:1),key:0,ver:'out1'});}catch(e){}}
 /* wrong-choice reason for the current question, from the shared question bank */
 function qbWhyQ(q,k){try{const sk={aa:'amino-acids',build:'condense-hydrolyze',codon:'codons',name:'name-peptides',levels:'protein-structure',interact:'r-group-interactions'}[q.mode||state.mode];if(!sk||!q.options)return '';const t=o=>o.html,o=q.options,a=o.find(x=>x.key===q.answer),p=o.find(x=>x.key===k);if(!a||!p)return '';return qbWhy({skill:'aminoacids.'+sk,prompt:q.html,choices:o.map(t),answer:t(a),explain:q.why||''},t(p),{AA:typeof AA!=='undefined'?AA:undefined})}catch(e){return ''}}
-function wrong(msg){ddLog(false);state.streak=0;updateStats();mascot('hmm');fb('bad','🔎 Not quite. '+msg)}
+function wrong(msg){ddLog(false);state.streak=0;updateStats();mascot('hmm');fb('bad','🔎 Not quite. '+MD(msg))}
 /* a reason for a wrong choice built from its key (2026-11-14) */
 const FORMWHY={acid:'This is the acidic form: –NH₃⁺ and –COOH, net charge +1. It is the main form only far below the pI.',base:'This is the basic form: –NH₂ and –COO⁻, net charge −1. It is the main form only far above the pI.',zwit:'This is the zwitterion: –NH₃⁺ and –COO⁻, net charge 0. It is the main form at the pI (and near pH 7 for neutral side chains).',unch:'No charges at all (–NH₂ and –COOH) is never the main form in water: the –COOH gives up H⁺ and the –NH₂ picks one up.'};
 function aaAutoWhy(q,k){try{if(FORMWHY[k])return FORMWHY[k];if(AA[k]&&FEAT[k])return 'That is <b>'+full(k)+'</b>: '+FEAT[k]+'.';
@@ -1923,13 +1932,13 @@ function aaAutoWhy(q,k){try{if(FORMWHY[k])return FORMWHY[k];if(AA[k]&&FEAT[k])re
   if(new Set(x).size===1&&new Set(a).size>1)return 'This is <b>'+nmx+'</b>: it has only '+x[0]+' units. '+nma+' needs '+a.filter((r,i)=>a.indexOf(r)===i).join(' and ')+'.';
   const extra=x.filter(r=>!a.includes(r));return 'This is <b>'+nmx+'</b>'+(extra.length?', which contains '+extra.join(' and ')+' instead':'')+'. The peptide asked for is '+nma+', written N-terminus first.'}}catch(e){}return ''}
 function reasonFor(q,k){return qbWhyQ(q,k)||aaAutoWhy(q,k)}
-function whyAllP(q){if(!q||q.kind!=='mc'||!q.options)return '';const rows=q.options.map((o,i)=>{if(o.key===q.answer)return '';const r=reasonFor(q,o.key);if(!r)return '';const txt=/<svg|<table/i.test(o.html)?'':' '+o.html;return '<li><b>'+'ABCD'[i]+txt+'</b>'+((state.wrongPicks||[]).includes(o.key)?' <small>(your pick)</small>':'')+'<br>'+r+'</li>'}).filter(Boolean);return rows.length?'<details class="whyall" open><summary>Why the other choices are wrong</summary><ul>'+rows.join('')+'</ul></details>':''}
+function whyAllP(q){if(!q||q.kind!=='mc'||!q.options)return '';const rows=q.options.map((o,i)=>{if(o.key===q.answer)return '';const r=reasonFor(q,o.key);if(!r)return '';const txt=/<svg|<table/i.test(o.html)?'':' '+MT(o.html);return '<li><b>'+'ABCD'[i]+txt+'</b>'+((state.wrongPicks||[]).includes(o.key)?' <small>(your pick)</small>':'')+'<br>'+MD(r)+'</li>'}).filter(Boolean);return rows.length?'<details class="whyall" open><summary>Why the other choices are wrong</summary><ul>'+rows.join('')+'</ul></details>':''}
 function check(){if(state.done||!state.q)return;const q=state.q;
  if(q.kind==='mc'){if(!state.selected){fb('bad','Choose an answer first.');return}
   if(state.selected!==q.answer){(state.wrongPicks=state.wrongPicks||[]).push(state.selected);const qw=reasonFor(q,state.selected);$('questionArea').querySelectorAll('.option').forEach(b=>{if(b.dataset.key===state.selected){b.classList.add('wrong');b.classList.remove('selected')}});state.selected=null;wrong(qw||q.hint);return}
   finish();return}
  const r=q.checkI();if(r.ok===null){fb('bad','👆 '+r.msg);return}if(!r.ok){wrong(r.msg);return}finish()}
-function hint(){if(state.done||!state.q)return;$('hintBox').innerHTML='💡 '+state.q.hint;$('hintBox').className='hintbox show'}
+function hint(){if(state.done||!state.q)return;$('hintBox').innerHTML='💡 '+MT(state.q.hint);$('hintBox').className='hintbox show'}
 function show(){if(state.done||!state.q)return;state.revealed=true;if(state.q.kind==='mc')state.selected=state.q.answer;else state.q.revealI();finish()}
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches||new URLSearchParams(location.search).get('embed')==='1')return;if(window.ddParty&&ddParty.celebrate())return;/* shared celebrations (games/brand/party.v1.js) */const box=$('celebrate'),cols=['#ff7d73','#70b7e8','#8fd8c8','#f7c968','#b9a3e6','#f2a8c4'];for(let i=0;i<55;i++){const p=document.createElement('i');p.className='confetti';p.style.left=Math.random()*100+'vw';p.style.top='-20px';p.style.background=cols[i%6];p.style.animationDelay=Math.random()*.5+'s';box.appendChild(p);setTimeout(()=>p.remove(),3600)}}
 
@@ -1985,7 +1994,7 @@ if(urlMode){setVideoFor(state.mode);ddJumpTo(()=>$('practice'))}
 {const zwE=zwUrl&&zwUrl.embed&&state.mode==='zw',pepE=pepUrl&&pepUrl.embed&&state.mode==='build',naE=naUrl&&naUrl.embed&&state.mode==='na';
  if(zwE||pepE||naE){const post=zwE?zwPost:pepE?pepPost:naPost;document.documentElement.classList.add('embed');{const m=document.createElement('meta');m.name='dd-feedback';m.content='off';document.head.appendChild(m)}
  $('nextBtn').hidden=true;const q=state.q;
- if(q&&q.restoredDone){state.done=true;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=true);fb('good','✅ '+q.why);post(zwE?{done:true,assisted:q.assisted,charge:q.charge}:{done:true,assisted:q.assisted})}
+ if(q&&q.restoredDone){state.done=true;['checkBtn','hintBtn','showBtn'].forEach(id=>$(id).disabled=true);fb('good','✅ '+MD(q.why));post(zwE?{done:true,assisted:q.assisted,charge:q.charge}:{done:true,assisted:q.assisted})}
  const size=()=>post({height:Math.ceil(document.querySelector('.app').getBoundingClientRect().height)+8});if(window.ResizeObserver)new ResizeObserver(size).observe(document.querySelector('.app'));size();post({ready:true})}}
 /* in the short textbook box the phone-only sticky button row would cover the question, so it scrolls with the page there */
 if(ddLabView(['practice'])){const st=document.createElement('style');st.textContent='.btn-row{position:static!important;background:none!important}';document.head.appendChild(st)}
