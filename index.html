@@ -49,6 +49,9 @@ details.directions .tip{margin:8px 18px 16px;background:#fff6d6;border-radius:12
 .action.secondary{background:#f1ece2}.action.secondary:hover{background:#e8e1d3}
 .action.next{background:#263840;color:#fff}.action:disabled{opacity:.55;cursor:default}
 #nextBtn{min-height:44px;padding:8px 18px}
+/* second New Question under the explanation (Dr. Dan, 2026-12-08) */
+.fb-next-row{display:flex;justify-content:flex-end;margin-top:10px}.fb-next-row[hidden]{display:none}#fbNextBtn{min-height:44px;padding:8px 18px}
+@media (max-width:700px){#fbNextBtn{flex:1 1 100%}}
 .footer-note{color:var(--muted);font-size:13px;margin:8px 0}
 .progress-note{margin:8px 0 6px}
 .style-row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:15px;font-weight:800}
@@ -776,6 +779,7 @@ const MD=h=>{if(!window.ddMath||!h)return h;const o=ddMath.disp(h);return ddMath
 <div class="btn-row"><button class="action primary" id="checkBtn">Check Answer</button><button class="action secondary" id="hintBtn">Hint</button><button class="action secondary" id="showBtn">Show Answer</button></div>
 <div class="hintbox" id="hintBox"></div><div class="pep-row"><img class="pep-mood" src="assets/mascot/pep-idle.webp" width="64" height="64" alt="" aria-hidden="true"><div class="feedback" id="feedback" role="status" aria-live="polite"></div></div>
 <div id="fbxHost"></div><div class="pep-row pep-exam"><img class="pep-mood" src="assets/mascot/pep-idle.webp" width="64" height="64" alt="" aria-hidden="true"></div>
+<div class="fb-next-row" id="fbNextRow" hidden><button class="action next" id="fbNextBtn" type="button">New Question ↻</button></div>
 </section>
 <details class="card journey" id="journey"><summary>🌟 Chemistry Journey <span class="journey-chip" id="jChip">Level 1 • 0 XP</span></summary><div class="body">
 <div class="xp-row"><span id="xpLevel">Level 1</span><div class="xp-track"><div class="xp-fill" id="xpFill"></div></div><span id="xpText">0 / 100 XP</span></div>
@@ -1967,6 +1971,8 @@ function initVideos(){$('vidList').innerHTML=VIDS.map(v=>`<button type="button" 
 function revealFb(){if(window.ddView&&$('feedback').innerHTML)ddView.reveal($('feedback'),{keep:$('questionArea')})}
 function checkShow(){check();revealFb()}
 $('checkBtn').onclick=checkShow;$('hintBtn').onclick=hint;$('showBtn').onclick=()=>{show();revealFb()};$('nextBtn').onclick=()=>{nextQ();if(window.ddView&&state.mode!=='exam')ddView.toQuestion($('practice'))};
+/* New Question button under the explanation (Dr. Dan, 2026-12-08): shows after a wrong try or once the question is finished (also in Exam Practice), and does what that mode's own New Question does */
+(function(){const r=$('fbNextRow'),f=$('feedback'),h=$('fbxHost');if(!r||!f)return;const card=()=>{const c=h&&h.querySelector('.fbx-card');return c&&c.getClientRects().length?c:null};const sync=()=>{const c=card();const on=c?!!(c.querySelector('.fbx-next.go')||(c.querySelector('.fbx-opt.wrong')&&c.querySelector('.fbx-fb').textContent.trim())):!!(state.q&&f.textContent.trim()&&(state.done||(f.classList.contains('bad')&&(state.q.ddLogged||document.querySelector('#questionArea .wrong')))));if(r.hidden===on)r.hidden=!on};new MutationObserver(sync).observe(f,{childList:true,subtree:true,characterData:true});if(h)new MutationObserver(sync).observe(h,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','style']});new MutationObserver(sync).observe($('practice'),{attributes:true});document.addEventListener('click',e=>{if(!e.target.closest('#fbNextBtn'))setTimeout(sync,0)});$('fbNextBtn').onclick=e=>{e.stopPropagation();const c=card();const t=c||$('practice');if(c){const b=c.querySelector('.fbx-next');if(b)b.click()}else $('nextBtn').click();sync();/* jump, not smooth: iOS Safari cancels a long smooth scroll while the new question draws (same as Equilibrium Park) */if(window.ddView){ddView.toQuestion(t,{behavior:'auto'});if(!ddView.inCanvas())setTimeout(()=>ddView.toQuestion(t,{behavior:'auto'}),250)}}})();
 /* Exam Practice (the generated FBX block, not edited here): same moves after its own Check and New Question */
 $('practice').addEventListener('click',e=>{  // on the parent, so it runs after FBX's own click handler on #fbxHost
  if(!window.ddView)return;const h=$('fbxHost'),card=h.querySelector('.fbx-card');if(!card)return;
@@ -1984,7 +1990,7 @@ if(window.ddTour){let sp;try{sp=new URLSearchParams(location.search)}catch{sp=ne
  ddTour.init({id:'aminoacids',button:'#tourSlot',isNew:()=>!journey.xp&&!journey.correct&&!journey.assisted,auto:()=>!['mode','view','embed'].some(k=>sp.has(k)),steps:()=>[
  ['#modeGrid','Start here. Tap a mode to pick what to practice. <b>Exam Practice</b> is final-exam style questions.'],
  ['#questionArea','Your question shows up here. <b>New Question ↻</b> gives you a fresh one.'],
- ['.btn-row','Answer, then press <b>Check Answer</b>. Stuck? <b>Hint</b> gives a clue. <b>Show Answer</b> shows it but earns no point.'],
+ ['.btn-row','Answer, then press <b>Check Answer</b>. Stuck? <b>Hint</b> gives a clue. <b>Show Answer</b> shows it but earns no point. After the explanation, a second <b>New Question ↻</b> button sits right under it.'],
  ['#journey','🌟 <b>Chemistry Journey</b>: your XP, level, and badges. Tap it to open. Saved on this device.'],
  ['#refDetails','🧠 <b>Reference</b>: amino acids and codons in one place. Tap it to open.'],
  ['#videoDetails','🎥 <b>Learn with Dr. Dan</b>: short videos for this chapter. Tap it to open.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})});
