@@ -750,9 +750,9 @@ window.FBX={version:FBX_VERSION,mount:fbxMount,qHTML,optHTML,molSVG,figBlock,str
 function qbWhy(item,picked,ctx){try{return window.QBWhy?(QBWhy.reason(item,picked,ctx)||''):''}catch(e){return ''}}
 /* OpenStax-style equations (games/brand/mathfmt.v1.js, display only: answers and grading never read this).
    MD = "why" text and reasons: formal-charge sums (5 − 0 − 4 = +1), peptide counts (3 × 2 × 1 = 6) and molar masses become centered lines.
-   MT = prompts, choices, hints. No italic variables here. chem:false because codon changes (GCU → GCC) are not chemical equations.
+   MT = prompts, choices, hints. No italic variables here. Codon changes (GCU → GCC) stay in the sentence.
    If the centered layout would drop a character, the text stays inline. */
-if(window.ddMath)ddMath.config({vars:[],chem:false});
+if(window.ddMath)ddMath.config({vars:[],chem:true});
 const MD=h=>{if(!window.ddMath||!h)return h;const o=ddMath.disp(h);return ddMath.verify(h,o).length?ddMath.ts(h):o},MT=h=>window.ddMath?ddMath.ts(h):h;
 </script>
 </head>
