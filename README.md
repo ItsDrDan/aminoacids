@@ -14,5 +14,6 @@ Interactive study game by Dr. Dan (ItsDrDan) for the CHEM 3B amino acids and pro
 
 Side chains follow the CHEM 3B Exam #3 Reference Sheet. Single self-contained `index.html`; works on GitHub Pages and embedded in Canvas.
 
-Current version: **11.1** (2026-12-08).
+Current version: **11.3** (2026-12-15).
+- 11.3 (2026-12-15): Desktop layout (1100 px and wider). The mode list runs down the left and the question card sits beside it, so a question and Check show on the first screen (the card starts at about 350 px instead of 736). Phones and tablets are unchanged.
 - 11.1 (2026-12-08): OpenStax-style equations. "Why it's right" text and reasons put peptide counts (4 × 3 × 2 × 1 = 24), formal charges and molar masses on their own centered lines, also in Exam Practice (shared `games/brand/mathfmt.v1.js`, display only; codon changes like GCU → GCC stay in the sentence). Test: `node tools/check-mathfmt.js` (every mode + all Exam Practice items; also run by `run-checks.js`).
