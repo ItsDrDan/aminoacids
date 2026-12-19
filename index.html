@@ -1291,7 +1291,7 @@ function genName(){const t=nmBag();
   return mc({html:P(`${p.n[0].toUpperCase()+p.n.slice(1)} has the one-letter sequence <span class="big1 seq1">${one}</span>. Which is the three-letter sequence?`),options:opts.map(x=>O(x.join(),seq3(x))),answer:p.s.join(),cols:1,
    hint:'Do not just match first letters: A is Ala (not Asp/Arg/Asn), G is Gly, T is Thr, L is Leu, P is Pro.',why:`${one.split('').map((L,i)=>`${L} = ${p.s[i]}`).join(', ')} → <b>${seq3(p.s)}</b>.`})}
  if(t==='count'){const n=rnd(2,4),s=sample(AAK,n),f=[1,1,2,6,24][n];
-  return mc({html:P(`How many different ${PREF[n]}s can be made from <b>${s.join(', ')}</b> if each is used exactly once?`),options:[...new Set([f,n,n*n,f*2,2*n])].slice(0,4).map(x=>O(String(x),`<span class="big1">${x}</span>`)),answer:String(f),cols:4,
+  return mc({html:P(`How many different ${PREF[n]}s can be made from <b>${s.join(', ')}</b> if each is used exactly once?`),options:[...new Set([f,n,n*n,f*2,2*n,f+1,f*3])].slice(0,4).map(x=>O(String(x),`<span class="big1">${x}</span>`)),answer:String(f),cols:4,
    hint:'Order matters: Ala–Gly and Gly–Ala are different peptides. Count the choices for the first position, then the second…',why:`${n} choices for position 1, ${n-1} for position 2${n>2?`, ${n-2} for position 3`:''}${n>3?', 1 for position 4':''}: ${Array.from({length:n},(_,i)=>n-i).join(' × ')} = <b>${f}</b>. For example ${seq3(s)} and ${seq3(s.slice().reverse())} are different.`})}
  /* structFromName */
  const [x,y]=sample(AAK.filter(k=>k!=='Pro'),2),z=similar(x,1,AAK.filter(k=>k!==x&&k!==y&&k!=='Pro'))[0];
@@ -1410,7 +1410,7 @@ function genInteract(){const t=inBag();
  if(t==='match'){const types=Object.keys(ITYPE),pairs=types.map(ty=>interPair(ty));
   return matchQ({html:P('Match each pair of side chains to the interaction they form.'),lh:'Side chains',rh:'Interaction',lefts:types.map((ty,i)=>({id:ty,html:`<b>${pairs[i][0]}</b> + <b>${pairs[i][1]}</b>`})),rights:types.map(ty=>({id:ty,html:ITYPE[ty]})),ans:Object.fromEntries(types.map(t=>[t,t])),
    hint:'Basic + acidic → salt bridge. Cys + Cys → disulfide. Polar + polar → hydrogen bond. Nonpolar + nonpolar → hydrophobic.',why:types.map((ty,i)=>`${pairs[i].join(' + ')}: ${ITYPE[ty].toLowerCase()}`).join('; ')+'.'})}
- if(t==='denature'){const d=pickOne(DEN),others=shuf(Object.keys(DENO).filter(k=>k!==d[1])).slice(0,3);
+ if(t==='denature'){const d=pickOne(DEN),others=shuf(Object.keys(DENO).filter(k=>k!==d[1]&&!(d[1]==='hb'&&k==='hbhp'))).slice(0,3);/* alcohol also disrupts hydrophobic interactions (Final Boss teaches both), so that choice is never marked wrong */
   return mc({html:P(`Denaturing agent: <b>${d[0]}</b>. Which interactions does it mainly disrupt?`),options:[d[1],...others].map(k=>O(k,DENO[k])),answer:d[1],cols:1,
    hint:'Heat and shaking break the weak attractions; pH changes alter charges; heavy metals grab –SH and –COO⁻ groups; reducing agents break –S–S–.',
    why:`${d[0]} mainly disrupts <b>${d[2]}</b>. Peptide bonds are not broken, so the primary structure stays the same.`})}
