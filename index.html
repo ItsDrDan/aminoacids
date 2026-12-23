@@ -1414,7 +1414,7 @@ function genInteract(){const t=inBag();
   return matchQ({html:P('Match each pair of side chains to the interaction they form.'),lh:'Side chains',rh:'Interaction',lefts:types.map((ty,i)=>({id:ty,html:`<b>${pairs[i][0]}</b> + <b>${pairs[i][1]}</b>`})),rights:types.map(ty=>({id:ty,html:ITYPE[ty]})),ans:Object.fromEntries(types.map(t=>[t,t])),
    hint:'Basic + acidic → salt bridge. Cys + Cys → disulfide. Polar + polar → hydrogen bond. Nonpolar + nonpolar → hydrophobic.',why:types.map((ty,i)=>`${pairs[i].join(' + ')}: ${lc1(ITYPE[ty])}`).join('; ')+'.'})}
  if(t==='denature'){const d=pickOne(DEN),others=shuf(Object.keys(DENO).filter(k=>k!==d[1]&&!(d[1]==='hb'&&k==='hbhp'))).slice(0,3);/* alcohol also disrupts hydrophobic interactions (Final Boss teaches both), so that choice is never marked wrong */
-  return mc({html:P(`Denaturing agent: <b>${d[0]}</b>. Which interactions does it mainly disrupt?`),options:[d[1],...others].map(k=>O(k,DENO[k])),answer:d[1],cols:1,
+  return mc({html:P(`Denaturing agent: <b>${d[0]}</b>. Which interactions does it mainly disrupt?`),options:[d[1],...others].map(k=>O(k,k==='hb'&&d[1]==='hb'?'Hydrogen bonds between side chains':DENO[k]))/* no “only” for alcohol: it also disrupts hydrophobic interactions (Dr. Dan, 2026-12-23) */,answer:d[1],cols:1,
    hint:'Heat and shaking break the weak attractions; alcohol molecules bring their own –OH groups; pH changes alter charges; heavy metals grab –SH and –COO⁻ groups; reducing agents break –S–S–.',
    why:`${d[0]} mainly disrupts <b>${d[2]}</b>. Peptide bonds are not broken, so the primary structure stays the same.`})}
  if(t==='place'){const memb=Math.random()<.3,k=pickOne(AAK.filter(x=>x!=='Gly'&&x!=='His'&&x!=='Trp'&&x!=='Tyr'&&x!=='Cys')),np=AA[k].cls==='np';
