@@ -1011,7 +1011,7 @@ function a11ySide(k, form) {
 }
 function a11yChain(seq, o) {
   o = o || {}; const form = o.form || 'zwit', links = o.links || seq.map(() => true);
-  const nT = form === 'neutral' ? '–NH2' : (form === 'base' || form === 'unch') ? 'H2N–' : 'H3N+–', cT = (form === 'neutral' || form === 'acid' || form === 'unch') ? '–COOH' : '–COO−';
+  const nT = form === 'neutral' ? '–NH2' : (form === 'base' || form === 'unch') ? (seq[0] === 'Pro' ? 'HN–' : 'H2N–') : seq[0] === 'Pro' ? 'H2N+–' : 'H3N+–', cT = (form === 'neutral' || form === 'acid' || form === 'unch') ? '–COOH' : '–COO−';
   const tag = (k, i) => o.tags ? ' (labeled ' + (typeof o.tags === 'function' ? o.tags(k, i) : k) + ')' : '';
   if (seq.length === 1) return `Amino acid drawn with ${nT} and ${cT} on the alpha carbon, which also has an H. Side chain: ${a11ySide(seq[0], form)}${tag(seq[0], 0)}.`;
   const groups = []; seq.forEach((k, i) => { if (i === 0 || !links[i - 1]) groups.push([]); groups[groups.length - 1].push(i); });
@@ -1033,7 +1033,7 @@ const FEAT={Gly:'R = –H, the smallest side chain (glycine is not chiral)',Ala:
  Trp:'R = –CH₂– attached to two fused rings (indole) with an N–H',Ser:'R = –CH₂–OH',Thr:'R = –CH(OH)–CH₃',Cys:'R = –CH₂–SH (a thiol)',
  Asn:'R = –CH₂–C(=O)–NH₂ (an amide)',Gln:'R = –CH₂–CH₂–C(=O)–NH₂ (an amide, one CH₂ longer than Asn)',Tyr:'R = –CH₂– attached to a ring with an –OH (a phenol)',
  Asp:'R = –CH₂–COO⁻',Glu:'R = –CH₂–CH₂–COO⁻ (one CH₂ longer than Asp)',Lys:'R = –(CH₂)₄–NH₃⁺',Arg:'R = –(CH₂)₃–NH–C(=NH₂⁺)–NH₂',His:'R = –CH₂– attached to a five-membered ring with two N atoms (imidazole)'};
-const CLSNOTE={Gly:' Its R group is just H, so it is grouped with the nonpolar amino acids.',Trp:' The ring N–H is slightly polar, but the large ring system makes Trp nonpolar.',
+const CLSNOTE={Gly:' Its R group is just H, so it is grouped with the nonpolar amino acids.',Trp:' The one ring N–H is slightly polar and can hydrogen bond, but the large ring system makes Trp nonpolar.',
  His:' Its ring N picks up H⁺ (drawn here uncharged), so His is grouped with the basic amino acids.',Tyr:' The big ring is nonpolar, but the –OH makes Tyr polar.',Cys:' The –SH group is polar, and it can form disulfide (–S–S–) bonds.'};
 function similar(k,n,pool){pool=(pool||AAK).filter(x=>x!==k);const same=shuf(pool.filter(x=>AA[x].cls===AA[k].cls)),other=shuf(pool.filter(x=>AA[x].cls!==AA[k].cls));return same.slice(0,Math.min(2,n)).concat(other).slice(0,n)}
 const sideHint='Look only at the side chain (R group) hanging below the α-carbon. Does it contain O, N or S, a charge, or a ring?';
@@ -1048,10 +1048,10 @@ function genAA(){const t=aaBag();
   return mc({html:P('Which amino acid is shown, as it exists at pH 7.4?')+box(aaSVG(k,'zwit')),options:[k,...ds].map(x=>O(x,`${nm(x)} (${x})`)),answer:k,
    hint:sideHint+' Count its carbons.',why:`This is <b>${full(k)}</b>: ${FEAT[k]}.`})}
  if(t==='class'){const k=pickOne(AAK),c=AA[k].cls,named=Math.random()<.4;
-  return mc({html:P(`${named?`<b>${nm(k)[0].toUpperCase()+nm(k).slice(1)} (${k})</b> is shown. `:''}How is its side chain (R group) classified?`)+box(aaSVG(k,'zwit')),
+  return mc({html:P(`${named?`<b>${nm(k)[0].toUpperCase()+nm(k).slice(1)} (${k})</b> is shown. `:'An amino acid is shown. '}How is its side chain (R group) classified?`)+box(aaSVG(k,'zwit')),
    options:Object.keys(CLS).map(x=>O(x,CLS[x])),answer:c,cols:2,
-   hint:'Only C and H → nonpolar. Neutral –OH, –SH or amide → polar neutral. Extra –COO⁻ → acidic. Extra N that carries + → basic.',
-   why:`<b>${full(k)}</b> is <b>${CLSFULL[c]}</b>: ${CLSWHY[c]}.${CLSNOTE[k]||''}`})}
+   hint:'Mostly C and H → nonpolar. Neutral –OH, –SH or amide → polar neutral. Extra –COO⁻ → acidic. Extra N that carries + or can pick up H⁺ → basic.',
+   why:`<b>${full(k)}</b> is <b>${k==='His'?'basic (only partly positive at pH 7.4)':CLSFULL[c]}</b>: ${k==='Trp'?'its side chain is mostly C and H':CLSWHY[c]}.${CLSNOTE[k]||''}`})}
  if(t==='struct'){const k=pickOne(AAK.filter(x=>x!=='Gly')),ds=similar(k,3);
   return mc({html:P(`Which structure shows <b>${nm(k)} (${k})</b> at pH 7.4?`),options:[k,...ds].map(x=>O(x,aaSVG(x,'zwit',{scale:.62}))),answer:k,struct:true,
    hint:`Recall the side chain of ${nm(k)}. Compare only the R groups; the backbone is the same in every choice.`,why:`${nm(k)[0].toUpperCase()+nm(k).slice(1)} has ${FEAT[k]}.`})}
@@ -1074,13 +1074,13 @@ function genAA(){const t=aaBag();
   if(cond==='phys'){k=Math.random()<.65?pickOne(['Asp','Glu','Lys','Arg']):pickOne(NEUTRAL_R);const c=AA[k].cls;ans=c==='ac'?'neg':c==='ba'?'pos':'zero';
    why=`At physiological pH (7.4) the backbone is –NH₃⁺ and –COO⁻ (they cancel). ${c==='ac'?`The extra side-chain –COO⁻ of ${k} makes the net charge <b>negative</b>.`:c==='ba'?`The extra positive side-chain ${k==='Lys'?'–NH₃⁺':'guanidinium group'} of ${k} makes the net charge <b>positive</b>.`:`${k}'s side chain has no charge, so the net charge is <b>zero</b>.`}`}
   else{k=pickOne(AAK.filter(x=>x!=='His'));ans={eq:'zero',lo:'pos',hi:'neg'}[cond];
-   why={eq:'At its isoelectric point (pH = pI) an amino acid has <b>no net charge</b>; it is a zwitterion and does not move in an electric field.',lo:'When the pH is lower than the pI, the extra H⁺ protonates –COO⁻ groups, so the amino acid has a net <b>positive</b> charge (it moves toward the − electrode).',hi:'When the pH is higher than the pI, H⁺ is removed from –NH₃⁺ groups, so the amino acid has a net <b>negative</b> charge (it moves toward the + electrode).'}[cond]}
+   why={eq:'At its isoelectric point (pH = pI) an amino acid has <b>no net charge</b>; it is a zwitterion and does not move in an electric field.',lo:'When the pH is lower than the pI, '+(AA[k].cls==='ba'?'the extra H⁺ adds to uncharged N groups first (well below the pI, –COO⁻ gains H⁺ too)':'the extra H⁺ protonates –COO⁻ groups')+', so the amino acid has a net <b>positive</b> charge (it moves toward the − electrode).',hi:'When the pH is higher than the pI, '+(AA[k].cls==='ac'?'the side-chain –COOH loses H⁺ first (well above the pI, –NH₃⁺ loses H⁺ too)':AA[k].cls==='ba'?'H⁺ is removed from the positive N groups':'H⁺ is removed from –NH₃⁺ groups')+', so the amino acid has a net <b>negative</b> charge (it moves toward the + electrode).'}[cond]}
   const ct={phys:'at <b>physiological pH (7.4)</b>',eq:'in a solution where the <b>pH equals its pI</b>',lo:'in a solution where the <b>pH is lower than its pI</b>',hi:'in a solution where the <b>pH is higher than its pI</b>'}[cond];
   return mc({html:P(`What is the net charge of <b>${nm(k)} (${k})</b> ${ct}?${cond==='phys'?' (It is drawn uncharged below.)':''}`)+(cond==='phys'?box(aaSVG(k,'unch')):''),options:['pos','zero','neg'].map(x=>O(x,L[x])),answer:ans,cols:3,
    hint:cond==='phys'?'At pH 7.4, –COOH groups are –COO⁻ and amine groups are –NH₃⁺. The backbone charges cancel, so look at the side chain: acidic → −, basic → +, otherwise 0.':'pH below pI → net +. pH = pI → net 0. pH above pI → net −.',why})}
  if(t==='dl'){const RC={Ala:'CH₃',Val:'CH(CH₃)₂',Leu:'CH₂CH(CH₃)₂',Phe:'CH₂C₆H₅',Ser:'CH₂OH',Cys:'CH₂SH',Met:'CH₂CH₂SCH₃'},k=pickOne(Object.keys(RC)),left=Math.random()<.5,ans=left?'L':'D';
   /* Fischer projection: COO⁻ on top, R at the bottom, the α-carbon at the crossing */
-  const cx=150,cy=95,L1=left?'H₃N⁺':'H',R1=left?'H':'H₃N⁺';
+  const cx=150,cy=95,L1=left?'H₃N⁺':'H',R1=left?'H':'NH₃⁺';
   const fig=svgW(300,200,`<line x1="${cx}" y1="${cy-52}" x2="${cx}" y2="${cy+52}" stroke="#2d3f4b" stroke-width="2.6"/><line x1="${cx-58}" y1="${cy}" x2="${cx+58}" y2="${cy}" stroke="#2d3f4b" stroke-width="2.6"/>`+
    sT(cx,cy-60,'COO⁻',{fs:17})+sT(cx,cy+76,RC[k],{fs:17})+sT(cx-64,cy+6,L1,{fs:17,a:'end'})+sT(cx+64,cy+6,R1,{fs:17,a:'start'}),'Fischer projection of '+nm(k));
   return mc({html:P(`This Fischer projection shows <b>${nm(k)} (${k})</b> with –COO⁻ at the top and the side chain at the bottom. Is it the D or the L form?`)+box(fig),options:[O('L','L-'+nm(k)),O('D','D-'+nm(k))],answer:ans,cols:2,
@@ -1262,20 +1262,22 @@ const normP=s=>String(s).toLowerCase().replace(/[\s\-–—·.,_]/g,'');
 function textQ(o){let inp;return Object.assign({kind:'text',mount(a,ctx){a.innerHTML=o.html+`<div class="tin"><input type="text" class="tinput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(o.ph||'Type your answer')}" aria-label="Your answer"></div>`+(o.note?`<p class="footer-note inote">${o.note}</p>`:'')+'<div class="istatus"></div>';
   inp=a.querySelector('.tinput');inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ctx.check()}});setTimeout(()=>{if(!matchMedia('(max-width:700px)').matches)inp.focus()},50)},
   checkI(){const v=inp.value.trim();if(!v)return{ok:null,msg:'Type an answer first.'};return o.grade(v)},revealI(){inp.value=o.shown},lock(){inp.disabled=true}},o)}
+/* label of the free amine end as drawn: proline's N is in a ring, so it has one H fewer */
+const nEnd=s=>s[0]==='Pro'?'H₂N⁺':'H₃N⁺';
 function genName(){const t=nmBag();
  if(t==='struct'){const n=Math.random()<.5?2:3,s=sample(AAK,n),rev=s.slice().reverse();let opts=[s,rev];
   const sw=s.slice();const j=rnd(0,n-1);sw[j]=similar(s[j],1,AAK.filter(x=>!s.includes(x)))[0];opts.push(sw);
   if(n===3)opts.push([s[1],s[0],s[2]]);else opts.push(sw.slice().reverse());
   return mc({html:P(`Name the ${PREF[n]} shown (drawn at pH 7.4), starting from the N-terminus.`)+scroll(chainSVG(s,{form:'zwit',scale:.8})),options:opts.map(x=>O(x.join(),seq3(x))),answer:s.join(),cols:2,
-   hint:'Start at the H₃N⁺ end (N-terminus) on the left. Identify each side chain in order.',why:`Reading from H₃N⁺ to COO⁻: ${s.map(k=>`${k} (${FEAT[k].replace(/^R = /,'')})`).join(', ')} → <b>${seq3(s)}</b>, also called ${fullPep(s)}.`})}
+   hint:`Start at the ${nEnd(s)} end (N-terminus) on the left. Identify each side chain in order.`,why:`Reading from ${nEnd(s)} to COO⁻: ${s.map(k=>`${k} (${FEAT[k].replace(/^R = /,'')})`).join(', ')} → <b>${seq3(s)}</b>, also called ${fullPep(s)}.`})}
  if(t==='text3'){const n=Math.random()<.55?2:3,s=sample(AAK,n),ok3=normP(s.join('')),ok1=normP(seq1(s)),okF=normP(fullPep(s)),rev=normP(s.slice().reverse().join(''));
   return textQ({html:P(`Name the ${PREF[n]} shown using <b>three-letter abbreviations</b> (N-terminus first).`)+scroll(chainSVG(s,{form:'zwit',scale:.8})),ph:n===2?'example: Gly-Ala':'example: Gly-Ala-Ser',
-   grade:v=>{const x=normP(v);if(x===ok3||x===okF)return{ok:true};if(x===ok1.toLowerCase()&&v.trim().length<=n+n)return{ok:true};if(x===rev)return{ok:false,msg:'Those are the right amino acids, but in reverse. Start at the H₃N⁺ end (N-terminus).'};return{ok:false,msg:'Not quite. Identify each side chain from left (H₃N⁺) to right (COO⁻).'}},
-   shown:seq3(s).replace(/–/g,'-'),hint:'Start at the H₃N⁺ end. Use the reference table if you need a side chain.',why:`<b>${seq3(s)}</b> (${fullPep(s)}).`})}
+   grade:v=>{const x=normP(v);if(x===ok3||x===okF)return{ok:true};if(x===ok1.toLowerCase()&&v.trim().length<=n+n)return{ok:true};if(x===rev)return{ok:false,msg:`Those are the right amino acids, but in reverse. Start at the ${nEnd(s)} end (N-terminus).`};return{ok:false,msg:`Not quite. Identify each side chain from left (${nEnd(s)}) to right (COO⁻).`}},
+   shown:seq3(s).replace(/–/g,'-'),hint:`Start at the ${nEnd(s)} end. Use the reference table if you need a side chain.`,why:`<b>${seq3(s)}</b> (${fullPep(s)}).`})}
  if(t==='termini'){const n=rnd(3,5),s=sample(AAK,n),end=pickOne(['N','C']),ans=end==='N'?s[0]:s[n-1],useS=n===3&&Math.random()<.5;
-  const q=end==='N'?'is the <b>N-terminal</b> residue (free –NH₃⁺)':'is the <b>C-terminal</b> residue (free –COO⁻)';
+  const q=end==='N'?'is the <b>N-terminal</b> residue (free amine end)':'is the <b>C-terminal</b> residue (free –COO⁻)';
   return mc({html:P(useS?`In the tripeptide shown, which amino acid ${q}?`:`In the peptide <b>${seq3(s)}</b>, which amino acid ${q}?`)+(useS?scroll(chainSVG(s,{form:'zwit',scale:.8})):''),options:[...new Set([ans,...shuf(s.filter(x=>x!==ans))])].slice(0,4).map(x=>O(x,`${nm(x)} (${x})`)),answer:ans,
-   hint:'Peptides are written and named from the N-terminus (left) to the C-terminus (right).',why:`Peptides are written N → C, so ${s[0]} is the N-terminus (–NH₃⁺) and ${s[n-1]} is the C-terminus (–COO⁻). Answer: <b>${ans}</b>.`})}
+   hint:'Peptides are written and named from the N-terminus (left) to the C-terminus (right).',why:`Peptides are written N → C, so ${s[0]} is the N-terminus (${s[0]==='Pro'?'–NH₂⁺, because its N is in a ring':'–NH₃⁺'}) and ${s[n-1]} is the C-terminus (–COO⁻). Answer: <b>${ans}</b>.`})}
  if(t==='fullName'){const n=rnd(2,3),s=sample(AAK,n),r=s.slice().reverse();
   const opts=[fullPep(s),fullPep(r),s.map(k=>AA[k].n).join(''),s.map(k=>AA[k].yl).join('')];
   return mc({html:P(`What is the full name of <b>${seq3(s)}</b>?`),options:opts.map((x,i)=>O('o'+i,x)),answer:'o0',cols:1,
@@ -1314,10 +1316,10 @@ function levelSVG(kind){
   o+=`<path d="${crPath(pts)}" fill="none" stroke="#8a9aa6" stroke-width="4"/>`;
   pts.forEach((p,i)=>{o+=`<circle cx="${p[0]}" cy="${p[1].toFixed(1)}" r="23" fill="${CLSCOL[AA[s[i]].cls]}" stroke="#7d8d99" stroke-width="2"/>`+sT(p[0],(p[1]+5).toFixed(1),s[i],{fs:13,plain:1})});
   o+=sT(18,pts[0][1]-30,'H₃N⁺',{fs:14,c:'#2e6fb5'})+sT(pts[6][0]+14,pts[6][1]-30,'COO⁻',{fs:14,c:'#c0392b'});return svgW(420,170,o,'chain of amino acid beads')}
- if(kind==='alpha'){let back='',front='',hb='';const X=t=>150+52*Math.sin(t),Y=t=>26+t/(2*Math.PI)*46,T=4.3*2*Math.PI;let prev=null;
+ if(kind==='alpha'){let back='',front='',hb='';const X=t=>150-52*Math.sin(t)/* right-handed: the front strands rise to the right */,Y=t=>26+t/(2*Math.PI)*46,T=4.3*2*Math.PI;let prev=null;
   for(let t=0;t<=T;t+=.12){const p=[X(t),Y(t)],dep=Math.cos(t);if(prev){const seg=`<line x1="${prev[0].toFixed(1)}" y1="${prev[1].toFixed(1)}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}" stroke-linecap="round" `;if(dep<0)back+=seg+'stroke="#b9a3e6" stroke-width="9" opacity=".55"/>';else front+=seg+'stroke="#7d5cc4" stroke-width="11"/>'}prev=p}
-  [0.5,1.2,2.3,-0.4].forEach(ph=>{for(let k=0;k<3;k++){const t=ph+(k+0.15)*2*Math.PI;if(t<0||t+2*Math.PI>T)continue;if(Math.cos(t)<0.2)continue;hb+=`<line x1="${X(t).toFixed(1)}" y1="${(Y(t)+7).toFixed(1)}" x2="${X(t+2*Math.PI).toFixed(1)}" y2="${(Y(t+2*Math.PI)-7).toFixed(1)}" stroke="#2e86c1" stroke-width="2.4" stroke-dasharray="3 4"/>`}});
-  const t0=0.3+2*Math.PI;const lab=sT(X(t0)+40,Y(t0)+4,'C=O',{fs:13,a:'start'})+sT(X(t0)+40,Y(t0+2*Math.PI)+4,'H–N',{fs:13,a:'start'})+sT(X(t0)+48,(Y(t0)+Y(t0+2*Math.PI))/2+5,'⋮ H bond',{fs:12,a:'start',c:'#2e86c1'});
+  [4.8].forEach(ph=>{for(let k=0;k<3;k++){const t=ph+(k+0.15)*2*Math.PI;if(t<0||t+2*Math.PI>T)continue;if(Math.cos(t)<0.2)continue;hb+=`<line x1="${X(t).toFixed(1)}" y1="${(Y(t)+7).toFixed(1)}" x2="${X(t+2*Math.PI).toFixed(1)}" y2="${(Y(t+2*Math.PI)-7).toFixed(1)}" stroke="#2e86c1" stroke-width="2.4" stroke-dasharray="3 4"/>`}});
+  const t0=0.3+2*Math.PI;const lab=sT(216,Y(t0)+4,'C=O',{fs:13,a:'start'})+sT(216,Y(t0+2*Math.PI)+4,'H–N',{fs:13,a:'start'})+sT(222,(Y(t0)+Y(t0+2*Math.PI))/2+5,'⋮ H bond',{fs:12,a:'start',c:'#2e86c1'});
   return svgW(300,260,back+hb+front+lab,'coiled chain with hydrogen bonds between turns')}
  if(kind==='beta'){let o='';const ys=[48,112,176];ys.forEach((y,i)=>{const dir=i%2?-1:1,x0=dir>0?40:380,x1=dir>0?350:70;
    o+=`<polygon points="${x0},${y-11} ${x1},${y-11} ${x1},${y-20} ${x1+dir*34},${y} ${x1},${y+20} ${x1},${y+11} ${x0},${y+11}" fill="${['#8fd8c8','#f7c968','#8fd8c8'][i]}" stroke="#2d3f4b" stroke-width="2" stroke-linejoin="round"/>`;
@@ -1347,6 +1349,7 @@ const EXAMPLES=[['The sequence Gly–Pro–Ala–Lys… written from the N-termi
  ['Myoglobin, a single chain, folds into a compact globular shape','tertiary'],['A disulfide bond links two Cys side chains far apart in the same chain','tertiary'],['Hemoglobin is four chains (2 α and 2 β) packed together','quaternary'],
  ['In sickle-cell hemoglobin, Glu at position 6 of the β chain is replaced by Val','primary'],['Nonpolar side chains of one chain cluster inside, away from water','tertiary'],
  ['The C=O of amino acid 1 hydrogen bonds to the N–H of amino acid 5 in a coil','secondary'],['An antibody (IgG) has two heavy chains and two light chains held together','quaternary']];
+const lc1=t=>t[0].toLowerCase()+t.slice(1);/* keeps C=O, N–H, R and –S–S– in capitals */
 const LV4={primary:'Primary',secondary:'Secondary',tertiary:'Tertiary',quaternary:'Quaternary'};
 const lvBag=ddKB(['identify','identify','holds','example','damage','identify','example','holds','damage']);
 function genLevels(){const t=lvBag();
@@ -1355,12 +1358,12 @@ function genLevels(){const t=lvBag();
    hint:'Sequence only → primary. Regular coil or sheet of the backbone → secondary. One whole chain folded → tertiary. Several chains together → quaternary.',why:LVWHY[k]})}
  if(t==='holds'){const k=pickOne(['primary','alpha','beta','tertiary','quaternary']),lv=k==='alpha'||k==='beta'?'secondary':k;
   return mc({html:P('What mainly holds this level of structure together?')+box(levelSVG(k)),options:Object.keys(HOLD).map(x=>O(x,HOLD[x])),answer:lv,cols:1,
-   hint:'Secondary structure involves only the backbone (C=O and N–H). Tertiary and quaternary involve the side chains (R groups).',why:`${LVWHY[k]} It is held by: <b>${HOLD[lv].toLowerCase()}</b>.`})}
+   hint:'Secondary structure involves only the backbone (C=O and N–H). Tertiary and quaternary involve the side chains (R groups).',why:`${LVWHY[k]} It is held by <b>${lc1(HOLD[lv])}</b>.`})}
  if(t==='example'){const e=pickOne(EXAMPLES);return mc({html:P(`${e[0]}. Which level of protein structure is this?`),options:Object.keys(LV4).map(x=>O(x,LV4[x])),answer:e[1],cols:2,
    hint:'Ask: is it the order of amino acids, a regular backbone pattern, the fold of one chain, or several chains together?',why:`This describes <b>${LV4[e[1]].toLowerCase()}</b> structure. ${{primary:'Any change in the order of amino acids is a change in primary structure.',secondary:'Regular α-helix and β-sheet patterns come from backbone hydrogen bonds.',tertiary:'Folding of a single chain is held by R-group interactions.',quaternary:'More than one polypeptide chain means quaternary structure.'}[e[1]]}`})}
  const v=rnd(0,3);
  if(v===0)return mc({html:P('Digestive enzymes such as pepsin and trypsin hydrolyze peptide bonds. Which level of structure does this break?'),options:Object.keys(LV4).map(x=>O(x,LV4[x])),answer:'primary',
-  hint:'Which level is held together by peptide bonds?',why:'Hydrolysis breaks <b>peptide bonds</b>, so it destroys the <b>primary</b> structure (and every level built on it), releasing free amino acids.'});
+  hint:'Which level is held together by peptide bonds?',why:'Hydrolysis breaks <b>peptide bonds</b>, so it destroys the <b>primary</b> structure (and every level built on it). Pepsin and trypsin cut the chain into smaller peptides, and other enzymes finish the job to free amino acids.'});
  if(v===1)return mc({html:P('Frying an egg denatures its proteins. Which level of structure is NOT changed?'),options:Object.keys(LV4).map(x=>O(x,LV4[x])),answer:'primary',
   hint:'Denaturation breaks the weak interactions that hold the shape, not the covalent peptide bonds.',why:'Denaturation unfolds secondary, tertiary and quaternary structure, but the peptide bonds stay intact, so the <b>primary</b> structure (sequence) is unchanged.'});
  if(v===2)return mc({html:P('Denaturation of a protein disrupts which levels of structure?'),options:[O('a','Secondary, tertiary and quaternary'),O('b','Primary only'),O('c','All four levels'),O('d','Primary and secondary only')],answer:'a',cols:1,
@@ -1409,10 +1412,10 @@ function genInteract(){const t=inBag();
    why:`${a} and ${b} can form ${IWHY[ty]}.`})}
  if(t==='match'){const types=Object.keys(ITYPE),pairs=types.map(ty=>interPair(ty));
   return matchQ({html:P('Match each pair of side chains to the interaction they form.'),lh:'Side chains',rh:'Interaction',lefts:types.map((ty,i)=>({id:ty,html:`<b>${pairs[i][0]}</b> + <b>${pairs[i][1]}</b>`})),rights:types.map(ty=>({id:ty,html:ITYPE[ty]})),ans:Object.fromEntries(types.map(t=>[t,t])),
-   hint:'Basic + acidic → salt bridge. Cys + Cys → disulfide. Polar + polar → hydrogen bond. Nonpolar + nonpolar → hydrophobic.',why:types.map((ty,i)=>`${pairs[i].join(' + ')}: ${ITYPE[ty].toLowerCase()}`).join('; ')+'.'})}
+   hint:'Basic + acidic → salt bridge. Cys + Cys → disulfide. Polar + polar → hydrogen bond. Nonpolar + nonpolar → hydrophobic.',why:types.map((ty,i)=>`${pairs[i].join(' + ')}: ${lc1(ITYPE[ty])}`).join('; ')+'.'})}
  if(t==='denature'){const d=pickOne(DEN),others=shuf(Object.keys(DENO).filter(k=>k!==d[1]&&!(d[1]==='hb'&&k==='hbhp'))).slice(0,3);/* alcohol also disrupts hydrophobic interactions (Final Boss teaches both), so that choice is never marked wrong */
   return mc({html:P(`Denaturing agent: <b>${d[0]}</b>. Which interactions does it mainly disrupt?`),options:[d[1],...others].map(k=>O(k,DENO[k])),answer:d[1],cols:1,
-   hint:'Heat and shaking break the weak attractions; pH changes alter charges; heavy metals grab –SH and –COO⁻ groups; reducing agents break –S–S–.',
+   hint:'Heat and shaking break the weak attractions; alcohol molecules bring their own –OH groups; pH changes alter charges; heavy metals grab –SH and –COO⁻ groups; reducing agents break –S–S–.',
    why:`${d[0]} mainly disrupts <b>${d[2]}</b>. Peptide bonds are not broken, so the primary structure stays the same.`})}
  if(t==='place'){const memb=Math.random()<.3,k=pickOne(AAK.filter(x=>x!=='Gly'&&x!=='His'&&x!=='Trp'&&x!=='Tyr'&&x!=='Cys')),np=AA[k].cls==='np';
   if(memb){const k2=pickOne(HP),ds=sample(['Lys','Asp','Glu','Ser','Arg','Asn','Gln'],3);
@@ -1958,7 +1961,7 @@ function wrong(msg){ddLog(false);state.streak=0;updateStats();mascot('hmm');fb('
 const FORMWHY={acid:'This is the acidic form: –NH₃⁺ and –COOH, net charge +1. It is the main form only far below the pI.',base:'This is the basic form: –NH₂ and –COO⁻, net charge −1. It is the main form only far above the pI.',zwit:'This is the zwitterion: –NH₃⁺ and –COO⁻, net charge 0. It is the main form at the pI (and near pH 7 for neutral side chains).',unch:'No charges at all (–NH₂ and –COOH) is never the main form in water: the –COOH gives up H⁺ and the –NH₂ picks one up.'};
 function aaAutoWhy(q,k){try{if(FORMWHY[k])return FORMWHY[k];if(AA[k]&&FEAT[k])return 'That is <b>'+full(k)+'</b>: '+FEAT[k]+'.';
  if(/,/.test(k)&&/,/.test(q.answer)){const x=k.split(','),a=q.answer.split(','),nmx=x.join('–'),nma=a.join('–');
-  if(x.length===a.length&&x.slice().reverse().join()===a.join())return 'This is <b>'+nmx+'</b>, the reverse order: here '+x[0]+' has the free H₃N⁺ (N-terminus). In '+nma+', '+a[0]+' is the N-terminus and '+a[a.length-1]+' the C-terminus.';
+  if(x.length===a.length&&x.slice().reverse().join()===a.join())return 'This is <b>'+nmx+'</b>, the reverse order: here '+x[0]+' has the free '+nEnd(x)+' (N-terminus). In '+nma+', '+a[0]+' is the N-terminus and '+a[a.length-1]+' the C-terminus.';
   if(new Set(x).size===1&&new Set(a).size>1)return 'This is <b>'+nmx+'</b>: it has only '+x[0]+' units. '+nma+' needs '+a.filter((r,i)=>a.indexOf(r)===i).join(' and ')+'.';
   const extra=x.filter(r=>!a.includes(r));return 'This is <b>'+nmx+'</b>'+(extra.length?', which contains '+extra.join(' and ')+' instead':'')+'. The peptide asked for is '+nma+', written N-terminus first.'}}catch(e){}return ''}
 function reasonFor(q,k){return qbWhyQ(q,k)||aaAutoWhy(q,k)}
