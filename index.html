@@ -959,7 +959,8 @@ window.FBX={version:FBX_VERSION,mount:fbxMount,qHTML,optHTML,optLabel,optLabels,
 <!-- Canvas: grow the iframe to fit the game (no inner scrollbar). Idea: Rob Gilley -->
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
-<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script>
+<script src="https://itsdrdan.github.io/games/brand/watch.v1.js" data-watch="aaph disulfide denature" defer></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/brand/mathfmt.v1.js"></script><!-- shared OpenStax-style equations (ddMath): display only -->
 <script src="https://itsdrdan.github.io/questionbank/whys.js" defer></script>
 <script>
@@ -2224,7 +2225,9 @@ if(window.ddTour){let sp;try{sp=new URLSearchParams(location.search)}catch{sp=ne
  ['.dd-tips','<b>More tips</b>: how to play, and how to write peptides.'],
  ['#journey','🌟 <b>Chemistry Journey</b>: your XP, level, and badges. Tap it to open. Saved on this device.'],
  ['#refDetails','🧠 <b>Reference</b>: amino acids and codons in one place. Tap it to open.'],
- ['#videoDetails','🎥 <b>Learn with Dr. Dan</b>: short videos for this chapter. Tap it to open.']].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})});
+ ['#videoDetails','🎥 <b>Learn with Dr. Dan</b>: short videos for this chapter. Tap it to open.'],
+    ['#ddWatchBtn', '<b>🎬 Watch It Happen</b>: see an amino acid gain and lose H⁺ as pH changes, disulfide bonds form and break, and a protein unfold, one step at a time.']
+  ].filter(([q])=>{const e=document.querySelector(q);return e&&e.getClientRects().length})});
 }
 if(urlMode){setVideoFor(state.mode);ddJumpTo(()=>$('practice'))}
 /* ?embed=1&mode=zw&aa=…&form=… and ?embed=1&mode=build&seq=…&task=…: CHEM 3B lab embeds, the task only (see the Zwitterion & pH and Peptide lab embed notes) */
